@@ -81,9 +81,15 @@ class SupabaseStorage(Storage):
     def url(self, name):
         if not name:
             return ""
-        if str(name).startswith(("http://", "https://")):
-            return str(name)
-        return self._public_url(name)
+        s = str(name).strip()
+        if s.startswith(("http://", "https://")):
+            return s
+        if not self.url_base_check():
+            return ""
+        return self._public_url(s)
+
+    def url_base_check(self):
+        return bool(self.url and self.bucket)
 
     def delete(self, name):
         if not self.url or not self.service_key or not name:
