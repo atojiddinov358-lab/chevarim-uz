@@ -9,8 +9,8 @@ def _patch_psycopg_server_cursors():
             _orig_cursor = psycopg.Connection.cursor
 
             def _cursor(self, *args, **kwargs):
-                kwargs["name"] = ""
-                return _orig_cursor(self, *args, **kwargs)
+                kwargs.pop("name", None)
+                return _orig_cursor(self, *args, name="", **kwargs)
 
             psycopg.Connection.cursor = _cursor
             psycopg.Connection._chevarim_cursor_patched = True
