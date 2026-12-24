@@ -4,7 +4,7 @@
 <div class="section-head" style="margin-top:28px"><h1>Saralanganlar</h1><span class="badge">Siz yoqtirgan mahsulot va chevarlar</span></div>
 <div class="section-head"><h2>Sevimli ko'ylaklar ({{ products|length }})</h2><a href="{% url 'atelier:koylaklar' %}">Katalogga o'tish →</a></div>
 <section class="grid">
-{% for item in products %}<article class="card">{% if item.image %}<a class="image-frame image-frame--product" href="{% url 'atelier:koylak_detail' item.pk %}"><img class="card-img" src="{{ item.image.url }}" alt="{{ item.title }}" loading="lazy"></a>{% endif %}<h3><a href="{% url 'atelier:koylak_detail' item.pk %}">{{ item.title }}</a></h3><p class="price-tag">{{ item.price }} so'm</p><p class="chevar-meta">{{ item.chevar.name }} · {{ item.chevar.city }}</p>{% include "atelier/_like.html" with tur="koylak" obj=item %}</article>
+{% for item in products %}<article class="card">{% if item.image and item.image.name %}<a class="image-frame image-frame--product" href="{% url 'atelier:koylak_detail' item.pk %}"><img class="card-img" src="{{ item.image.url }}" alt="{{ item.title }}" loading="lazy"></a>{% endif %}<h3><a href="{% url 'atelier:koylak_detail' item.pk %}">{{ item.title }}</a></h3><p class="price-tag">{{ item.price }} so'm</p><p class="chevar-meta">{{ item.chevar.name }} · {{ item.chevar.city }}</p>{% include "atelier/_like.html" with tur="koylak" obj=item %}</article>
 {% empty %}<div class="card empty"><h3>Hozircha saralangan ko'ylak yo'q</h3><p>Katalogda yurak belgisini bosib, yoqtirganlaringizni shu yerga yig'ing.</p></div>{% endfor %}
 </section>
 <div class="section-head"><h2>Sevimli chevarlar ({{ tailors|length }})</h2><a href="{% url 'atelier:chevarlar' %}">Chevarlarni ko'rish →</a></div>

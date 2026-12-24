@@ -21,14 +21,14 @@
 <div class="product-detail">
   <section class="gallery-shell" aria-label="Ko'ylak rasmlari galereyasi">
     <div class="gallery-stage" id="galleryStage">
-      {% if koylak.image %}<img id="galleryMain" src="{{ koylak.image.url }}" alt="{{ koylak.title }}" fetchpriority="high">{% else %}<div>Rasm mavjud emas</div>{% endif %}
+      {% if koylak.image and koylak.image.name %}<img id="galleryMain" src="{{ koylak.image.url }}" alt="{{ koylak.title }}" fetchpriority="high">{% else %}<div>Rasm mavjud emas</div>{% endif %}
       <button class="gallery-arrow prev" type="button" id="galleryPrev" aria-label="Oldingi rasm">‹</button>
       <button class="gallery-arrow next" type="button" id="galleryNext" aria-label="Keyingi rasm">›</button>
       <span class="gallery-count" id="galleryCount">1 / {{ koylak.rasmlar.count|add:1 }}</span>
     </div>
     <div class="gallery-thumbs" id="galleryThumbs">
-      {% if koylak.image %}<button type="button" class="gallery-thumb" data-image-url="{{ koylak.image.url }}" data-image-alt="{{ koylak.title }}" aria-current="true" aria-label="1-rasm"><img src="{{ koylak.image.url }}" alt="" loading="lazy"></button>{% endif %}
-      {% for photo in koylak.rasmlar.all %}{% if photo.image %}<button type="button" class="gallery-thumb" data-image-url="{{ photo.image.url }}" data-image-alt="{{ koylak.title }} — {{ forloop.counter|add:1 }}-rasm" aria-current="false" aria-label="{{ forloop.counter|add:1 }}-rasm"><img src="{{ photo.image.url }}" alt="" loading="lazy"></button>{% endif %}{% endfor %}
+      {% if koylak.image and koylak.image.name %}<button type="button" class="gallery-thumb" data-image-url="{{ koylak.image.url }}" data-image-alt="{{ koylak.title }}" aria-current="true" aria-label="1-rasm"><img src="{{ koylak.image.url }}" alt="" loading="lazy"></button>{% endif %}
+      {% for photo in koylak.rasmlar.all %}{% if photo.image and photo.image.name %}<button type="button" class="gallery-thumb" data-image-url="{{ photo.image.url }}" data-image-alt="{{ koylak.title }} — {{ forloop.counter|add:1 }}-rasm" aria-current="false" aria-label="{{ forloop.counter|add:1 }}-rasm"><img src="{{ photo.image.url }}" alt="" loading="lazy"></button>{% endif %}{% endfor %}
     </div>
     <p class="chevar-meta">Rasmlarni bosib almashtiring yoki katta ko'rish uchun asosiy rasmni bosing.</p>
   </section>
@@ -65,7 +65,7 @@
 
 {% if related_koylaks %}
 <section style="max-width:1180px;margin:0 auto 70px"><div class="section-head"><h2>O'xshash liboslar</h2><a href="{% url 'atelier:koylaklar' %}?category={{ koylak.category }}">Katalogga o'tish →</a></div><div class="grid">
-  {% for item in related_koylaks %}<article class="card">{% if item.image %}<a class="image-frame image-frame--product" href="{% url 'atelier:koylak_detail' item.pk %}"><img class="card-img" src="{{ item.image.url }}" alt="{{ item.title }}" loading="lazy"></a>{% endif %}<h3><a href="{% url 'atelier:koylak_detail' item.pk %}">{{ item.title }}</a></h3><p class="price-tag">{{ item.price }} so'm</p><small class="chevar-meta">{{ item.chevar.name }} · {{ item.chevar.city }}</small></article>{% endfor %}
+  {% for item in related_koylaks %}<article class="card">{% if item.image and item.image.name %}<a class="image-frame image-frame--product" href="{% url 'atelier:koylak_detail' item.pk %}"><img class="card-img" src="{{ item.image.url }}" alt="{{ item.title }}" loading="lazy"></a>{% endif %}<h3><a href="{% url 'atelier:koylak_detail' item.pk %}">{{ item.title }}</a></h3><p class="price-tag">{{ item.price }} so'm</p><small class="chevar-meta">{{ item.chevar.name }} · {{ item.chevar.city }}</small></article>{% endfor %}
 </div></section>
 {% endif %}
 

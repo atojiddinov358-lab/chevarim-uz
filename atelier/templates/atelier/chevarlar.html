@@ -46,7 +46,7 @@
           <p style="margin-top:6px;">{{ chevar.bio }}</p>
         {% endif %}
         {% if chevar.average_rating %}<div class="chevar-meta">★ {{ chevar.average_rating|floatformat:1 }} / 5 · tasdiqlangan xaridorlar bahosi</div>{% endif %}
-        <div class="portfolio-grid">{% for work in chevar.portfolio.all|slice:":3" %}{% if work.image %}<figure><img src="{{ work.image.url }}" alt="{{ work.caption|default:chevar.name }}" loading="lazy"></figure>{% endif %}{% endfor %}</div>
+        <div class="portfolio-grid">{% for work in chevar.portfolio.all|slice:":3" %}{% if work.image and work.image.name %}<figure><img src="{{ work.image.url }}" alt="{{ work.caption|default:chevar.name }}" loading="lazy"></figure>{% endif %}{% endfor %}</div>
         <div class="chevar-meta">Telefon: {{ chevar.phone }}{% if chevar.working_hours %} · Ish vaqti: {{ chevar.working_hours }}{% endif %}</div>
       </div>
       <div class="price-row">

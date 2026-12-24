@@ -75,7 +75,7 @@
     <div class="form-group"><label for="{{ portfolio_form.caption.id_for_label }}">Qisqa izoh</label>{{ portfolio_form.caption }}</div>
     <button class="btn-outline" type="submit">Portfolio'ga qo'shish</button>
   </form>
-  <div class="portfolio-grid">{% for item in chevar.portfolio.all %}{% if item.image %}<figure><img src="{{ item.image.url }}" alt="{{ item.caption|default:chevar.name }}" loading="lazy"><figcaption>{{ item.caption }}</figcaption></figure>{% endif %}{% empty %}<p class="chevar-meta">Hali portfolio rasmlari qo'shilmagan.</p>{% endfor %}</div>
+  <div class="portfolio-grid">{% for item in chevar.portfolio.all %}{% if item.image and item.image.name %}<figure><img src="{{ item.image.url }}" alt="{{ item.caption|default:chevar.name }}" loading="lazy"><figcaption>{{ item.caption }}</figcaption></figure>{% endif %}{% empty %}<p class="chevar-meta">Hali portfolio rasmlari qo'shilmagan.</p>{% endfor %}</div>
 </section>
 
 <div class="section-head">
@@ -86,8 +86,8 @@
   {% for koylak in koylaks %}
     <div class="card">
       <div>
-        {% if koylak.image %}
-          {% if koylak.image %}<a class="image-frame image-frame--product" href="{% url 'atelier:koylak_detail' koylak.pk %}"><img src="{{ koylak.image.url }}" alt="{{ koylak.title }}" class="card-img" loading="lazy" /></a>{% endif %}
+        {% if koylak.image and koylak.image.name %}
+          {% if koylak.image and koylak.image.name %}<a class="image-frame image-frame--product" href="{% url 'atelier:koylak_detail' koylak.pk %}"><img src="{{ koylak.image.url }}" alt="{{ koylak.title }}" class="card-img" loading="lazy" /></a>{% endif %}
         {% endif %}
         <p class="chevar-meta">{{ koylak.rasmlar.count|add:1 }} ta rasm · <a href="{% url 'atelier:koylak_detail' koylak.pk %}">Ko'rib chiqish →</a></p>
         <span class="badge">{{ koylak.get_category_display }}</span>
