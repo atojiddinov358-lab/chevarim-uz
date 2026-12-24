@@ -1,0 +1,129 @@
+{% extends "atelier/base.html" %}
+
+{% block content %}
+<section class="hero">
+  <span class="slide" aria-hidden="true" style="background-image:url('https://commons.wikimedia.org/wiki/Special:FilePath/Boukhara-Atelier%20de%20broderie%20suzani.jpg?width=1800');animation-delay:0s"></span>
+  <span class="slide" aria-hidden="true" style="background-image:url('https://commons.wikimedia.org/wiki/Special:FilePath/Boukhara-Broderie%20suzani%20en%20cours.jpg?width=1800');animation-delay:6s"></span>
+  <span class="slide" aria-hidden="true" style="background-image:url('https://commons.wikimedia.org/wiki/Special:FilePath/Boukhara-Suzani%20(1).jpg?width=1800');animation-delay:12s"></span>
+  <span class="slide" aria-hidden="true" style="background-image:url('https://commons.wikimedia.org/wiki/Special:FilePath/Guijdouvan-Atelier%20de%20broderie%20(1).jpg?width=1800');animation-delay:18s"></span>
+  <div>
+    <p class="salom">👋 Chevarlar.uz ga xush kelibsiz!</p>
+    <h1>Tikilgan ko'ylaklar, narxlar va chevarlar platformasi</h1>
+    <p>
+      Viloyatingizni tanlang, tayyor tikilgan ko'ylaklar va narxlarni ko'ring yoki o'zingizga mos chevar topib,
+      buyurtma bering.
+    </p>
+    <div class="hero-actions">
+      <a href="{% url 'atelier:koylaklar' %}" class="btn">Ko'ylaklar va narxlar</a>
+      <a href="{% url 'atelier:chevarlar' %}" class="btn-outline">Chevarlarni topish</a>
+      <a href="{% url 'atelier:chevar_bol' %}" class="btn-outline">Chevar bo'l</a>
+    </div>
+    <div class="quick-strip">
+      <span class="quick-label">Viloyat bo'yicha chevarlar:</span>
+      {% for val, label in regions|slice:":6" %}
+        <a href="{% url 'atelier:chevarlar' %}?city={{ val|urlencode }}" class="chip">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="hero-card">
+    <h3>Qanday ishlaydi?</h3>
+    <p>1. Viloyat va yo'nalishni ro'yxatdan tanlang</p>
+    <p>2. Ko'ylak narxi va muddatini ko'ring</p>
+    <p>3. Kabinetda yangi ko'ylak va narx qo'shing</p>
+  </div>
+</section>
+
+<div class="band" aria-hidden="true"><div>✂️ Milliy liboslar   🧵 Kelinlik ko'ylaklar   👗 Bayram liboslari   📏 O'lchovga moslab tikish   ✂️ Milliy liboslar   🧵 Kelinlik ko'ylaklar   👗 Bayram liboslari   📏 O'lchovga moslab tikish   ✂️ Milliy liboslar   🧵 Kelinlik ko'ylaklar   👗 Bayram liboslari   📏 O'lchovga moslab tikish   </div><div>✂️ Milliy liboslar   🧵 Kelinlik ko'ylaklar   👗 Bayram liboslari   📏 O'lchovga moslab tikish   ✂️ Milliy liboslar   🧵 Kelinlik ko'ylaklar   👗 Bayram liboslari   📏 O'lchovga moslab tikish   ✂️ Milliy liboslar   🧵 Kelinlik ko'ylaklar   👗 Bayram liboslari   📏 O'lchovga moslab tikish   </div></div>
+
+<div class="section-head">
+  <h2>Tikilgan ko'ylaklar va narxlari</h2>
+  <a href="{% url 'atelier:koylaklar' %}">Barchasini ko'rish →</a>
+</div>
+
+<section class="grid">
+  {% for koylak in featured_koylaks %}
+    <div class="card">
+      <div>
+        {% if koylak.image %}
+          <a class="image-frame image-frame--product product-card-image" href="{% url 'atelier:koylak_detail' koylak.pk %}" aria-label="{{ koylak.title }} rasmlarini ko'rish"><img src="{{ koylak.image.url }}" alt="{{ koylak.title }}" class="card-img" loading="lazy" /></a>
+        {% endif %}
+        <span class="badge">{{ koylak.get_category_display }}</span>
+        {% if koylak.rasmlar.count %}<span class="badge">{{ koylak.rasmlar.count|add:1 }} ta rasm · Ko'rish</span>{% endif %}
+        <h3><a href="{% url 'atelier:koylak_detail' koylak.pk %}">{{ koylak.title }}</a></h3>
+        {% include "atelier/_like.html" with tur="koylak" obj=koylak %}
+        <p>{{ koylak.description }}</p>
+        <div class="chevar-meta">
+          Chevar: <strong>{{ koylak.chevar.name }}</strong> · {{ koylak.chevar.city }} · {{ koylak.estimated_days }} kun
+        </div>
+      </div>
+      <div class="price-row">
+        <span class="price-tag">{{ koylak.price }} so'm</span>
+        <a href="{% url 'atelier:buyurtma' %}?koylak={{ koylak.pk }}&chevar={{ koylak.chevar.pk }}" class="btn-outline">
+          Buyurtma
+        </a>
+      </div>
+    </div>
+  {% empty %}
+    <div class="card empty">{% include "atelier/_bosh.html" %}
+      <h3>Hali ko'ylak qo'shilmagan</h3>
+      <p>Chevar kabineti orqali yangi ko'ylak qo'shishingiz mumkin.</p>
+    </div>
+  {% endfor %}
+</section>
+
+<div class="section-head">
+  <h2>Chevarlar</h2>
+  <a href="{% url 'atelier:chevarlar' %}">Barcha chevarlar →</a>
+</div>
+
+<section class="grid">
+  {% for chevar in chevars %}
+    <div class="card">
+      <div>
+        {% if chevar.photo %}
+          <div class="image-frame image-frame--artisan"><img src="{{ chevar.photo.url }}" alt="{{ chevar.name }}" class="card-img" loading="lazy" /></div>
+        {% endif %}
+        <span class="badge">{{ chevar.city }} · {{ chevar.experience_years }} yil tajriba</span>
+        <h3>{{ chevar.name }} {% if chevar.is_verified %}<span class="verified-badge">✓</span>{% endif %}</h3>
+        {% include "atelier/_like.html" with tur="chevar" obj=chevar %}
+        <p><strong>Yo'nalish:</strong> {{ chevar.specialty }}</p>
+        {% if chevar.bio %}
+          <p style="margin-top:6px;">{{ chevar.bio }}</p>
+        {% endif %}
+        <div class="chevar-meta">Tel: {{ chevar.phone }}</div>
+      </div>
+      <div class="price-row">
+        <span class="price-tag">{{ chevar.koylaks.count }} ta mahsulot</span>
+        <a href="{% url 'atelier:buyurtma' %}?chevar={{ chevar.pk }}&region={{ chevar.city|urlencode }}" class="btn-outline">
+          Buyurtma
+        </a>
+      </div>
+    </div>
+  {% empty %}
+    <div class="card empty">{% include "atelier/_bosh.html" %}
+      <h3>Hali chevar profillari yo'q</h3>
+      <p>"Chevar bo'l" bo'limi orqali birinchi profilni yarating.</p>
+    </div>
+  {% endfor %}
+</section>
+
+<section id="buyurtma" class="order-section">
+  <div class="order-box">
+    <h2>Tezkor buyurtma berish</h2>
+    <p class="subtitle">Viloyat, ko'ylak yoki chevarni tanlang va telefon raqamingizni qoldiring.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+            <p class="price-tag">{{ field.errors|striptags }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn">Buyurtmani yuborish</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

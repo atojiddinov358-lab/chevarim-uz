@@ -1,0 +1,213 @@
+<style>
+/* CHEVARLAR — lightweight luxury motion system */
+:root{--motion-ease:cubic-bezier(.2,.75,.25,1)}
+html{scroll-behavior:smooth}
+body{position:relative;isolation:isolate;overflow-x:clip;background:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(250,247,245,.90),rgba(250,247,245,.94)),url("https://commons.wikimedia.org/wiki/Special:FilePath/Boukhara-Atelier%20de%20broderie%20suzani.jpg?width=1400"),url("https://commons.wikimedia.org/wiki/Special:FilePath/Boukhara-Broderie%20suzani%20en%20cours.jpg?width=1400"),url("https://commons.wikimedia.org/wiki/Special:FilePath/Boukhara-Suzani%20(1).jpg?width=1400"),url("https://commons.wikimedia.org/wiki/Special:FilePath/Guijdouvan-Atelier%20de%20broderie%20(1).jpg?width=1400");background-size:cover,50% 50%,50% 50%,50% 50%,50% 50%;background-position:center,left top,right top,left bottom,right bottom;background-repeat:no-repeat}
+@media(max-width:700px){body::before{background-image:linear-gradient(rgba(250,247,245,.94),rgba(250,247,245,.96)),url("https://commons.wikimedia.org/wiki/Special:FilePath/Boukhara-Suzani%20(1).jpg?width=900");background-size:cover,cover;background-position:center}}
+/* Full-bleed hero with gentle, low-cost background motion */
+.hero{position:relative;isolation:isolate;width:100vw;margin-left:calc(50% - 50vw);padding:clamp(42px,7vw,80px) max(20px,calc(50vw - 576px));min-height:min(82vh,760px);color:#fff;overflow:hidden;background:#3a1d18}
+.hero .slide{position:absolute;inset:0;background-position:center;background-size:cover;opacity:0;z-index:-2;animation:chevarHeroSlide 28s infinite;will-change:opacity}
+.hero .slide:nth-of-type(2){animation-delay:7s}.hero .slide:nth-of-type(3){animation-delay:14s}.hero .slide:nth-of-type(4){animation-delay:21s}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,rgba(40,14,10,.84),rgba(40,14,10,.38))}
+@keyframes chevarHeroSlide{0%{opacity:0}5%,23%{opacity:1}28%,100%{opacity:0}}
+.hero p,.hero .quick-label{color:#f6e4de}
+.hero-card{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:chevarFloat 7s ease-in-out infinite}
+.hero-card p{animation:chevarTextIn .65s both}.hero-card p:nth-of-type(1){animation-delay:.15s}.hero-card p:nth-of-type(2){animation-delay:.3s}.hero-card p:nth-of-type(3){animation-delay:.45s}
+@keyframes chevarFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-7px,0)}}
+@keyframes chevarTextIn{from{opacity:0;transform:translate3d(12px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.hero h1 span{display:inline-block;animation:chevarWordIn .55s both var(--motion-ease)}
+@keyframes chevarWordIn{from{opacity:0;transform:translate3d(0,18px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+header{animation:chevarHeaderIn .55s both var(--motion-ease)}
+@keyframes chevarHeaderIn{from{opacity:0;transform:translate3d(0,-12px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.logo{display:inline-block;transition:transform .25s var(--motion-ease),letter-spacing .25s}
+.logo:hover{transform:translateY(-2px);letter-spacing:.015em}
+/* Premium buttons: shine only on hover, never an endless animation */
+.btn,.btn-outline{position:relative;isolation:isolate;overflow:hidden;transition:transform .22s var(--motion-ease),box-shadow .22s,border-color .22s,background-color .22s}
+.btn::after,.btn-outline::after{content:"";position:absolute;z-index:-1;inset:-40% auto -40% -65%;width:38%;transform:skewX(-22deg);background:rgba(255,255,255,.25);transition:left .55s var(--motion-ease)}
+.btn:hover::after,.btn-outline:hover::after{left:130%}
+.btn:hover,.btn-outline:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(65,29,23,.13)}
+.btn:active,.btn-outline:active{transform:translateY(0) scale(.98)}
+/* Scroll reveal: IntersectionObserver adds .on once, no scroll event loop */
+.rv{opacity:0;transform:translate3d(0,24px,0);transition:opacity .55s var(--motion-ease),transform .55s var(--motion-ease)}
+.rv.on{opacity:1;transform:translate3d(0,0,0)}
+.card{position:relative;overflow:hidden;transition:transform .28s var(--motion-ease),box-shadow .28s,border-color .28s}
+.card::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;border:1px solid transparent;transition:border-color .25s}
+.card:hover{box-shadow:0 16px 34px rgba(54,28,20,.11);border-color:rgba(158,71,54,.32)}
+.card:hover::before{border-color:rgba(158,71,54,.12)}
+.image-frame{overflow:hidden}
+.image-frame .card-img{transition:transform .5s var(--motion-ease);transform:translateZ(0)}
+.card:hover .image-frame .card-img{transform:scale(1.045)}
+.section-head h2{position:relative;display:inline-block}
+.section-head h2::after{content:"";display:block;width:42%;height:2px;margin-top:5px;background:linear-gradient(90deg,#9e4736,rgba(158,71,54,0));transform-origin:left;transition:width .45s var(--motion-ease)}
+.section-head:hover h2::after{width:100%}
+.band{width:100vw;margin-left:calc(50% - 50vw);overflow:hidden;background:#9e4736;color:#fff;font-weight:700;white-space:nowrap;padding:12px 0}
+.band div{display:inline-block;animation:chevarMarquee 34s linear infinite;will-change:transform}
+@keyframes chevarMarquee{to{transform:translate3d(-50%,0,0)}}
+/* Lightweight welcome panel; shown once per browser session */
+#intro{position:fixed;inset:0;z-index:100;display:none;place-content:center;justify-items:center;gap:clamp(12px,2.5vh,22px);overflow:auto;padding:24px;text-align:center;background:radial-gradient(circle at 50% 35%,#fff,#f3dfd7);color:#3a1d18}
+#intro.show{display:grid;animation:chevarIntroIn .45s var(--motion-ease) both}
+#intro.bye{animation:chevarIntroOut .38s var(--motion-ease) forwards}
+@keyframes chevarIntroIn{from{opacity:0}to{opacity:1}}
+@keyframes chevarIntroOut{to{opacity:0;visibility:hidden}}
+#intro .w{font-weight:900;line-height:1.12;font-size:clamp(1.8rem,6vw,4.2rem);color:#b64e39;animation:chevarWordIn .55s both var(--motion-ease)}
+#intro h2.w{font-size:clamp(2.1rem,6.5vw,4.4rem)}
+#intro .about{max-width:520px;font-size:1.05rem;animation:chevarTextIn .5s .12s both}
+#intro .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding-bottom:8px;animation:chevarTextIn .5s .2s both}
+#intro .acts .btn{min-width:210px;padding:15px 24px;border-radius:999px;font-weight:800}
+#intro .acts .btn:nth-child(2){background:linear-gradient(135deg,#9870ce,#65419c)}
+#intro .acts .btn:nth-child(3){background:linear-gradient(135deg,#3ba995,#187a6d)}
+#replay{position:fixed;right:16px;bottom:16px;z-index:55;box-shadow:0 5px 18px rgba(54,28,20,.12)}
+#kutish{backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+@media(max-width:820px){.hero{min-height:unset;padding-top:42px;padding-bottom:42px}.hero-card{animation:none;backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.17)}}
+@media(max-width:700px){.band div{animation-duration:48s}.rv{transform:translate3d(0,14px,0);transition-duration:.4s}#intro .acts{width:100%}#intro .acts .btn{width:min(100%,330px)}}
+@media(hover:none),(pointer:coarse){.card:hover{transform:none;box-shadow:var(--shadow)}.card:hover .image-frame .card-img{transform:none}.btn:hover,.btn-outline:hover{transform:none;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}.hero .slide{opacity:0}.hero .slide:first-of-type{opacity:1}}
+
+/* ===== CHEVARLAR SIGNATURE MOTION — cinematic look, tiny runtime ===== */
+:root{--gold:#c5a36b;--wine:#451d2a;--silk:#f8f5ef;--motion:cubic-bezier(.16,1,.3,1)}
+/* slim scroll progress */
+#chevar-progress{position:fixed;top:0;left:0;width:100%;height:3px;z-index:9999;pointer-events:none;background:transparent}
+#chevar-progress span{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#9e4736,var(--gold),#e9d9b8);box-shadow:0 0 12px rgba(197,163,107,.45)}
+/* editorial navigation */
+.nav-links a{position:relative;padding:5px 0}
+.nav-links a::after{content:"";position:absolute;left:0;right:100%;bottom:-3px;height:1px;background:linear-gradient(90deg,var(--accent),var(--gold));transition:right .35s var(--motion)}
+.nav-links a:hover::after,.nav-links a:focus-visible::after{right:0}
+.logo{position:relative}
+.logo::after{content:"✦";font-size:.55em;color:var(--gold);position:absolute;right:-12px;top:-5px;opacity:0;transform:rotate(-35deg) scale(.5);transition:.3s var(--motion)}
+.logo:hover::after{opacity:1;transform:rotate(0) scale(1)}
+/* cinematic hero lighting + decorative embroidery */
+.hero{isolation:isolate}
+.hero::before{content:"";position:absolute;z-index:-1;inset:12px;border:1px solid rgba(233,217,184,.28);border-radius:4px;pointer-events:none;mask-image:linear-gradient(#000,transparent 88%);opacity:.8}
+.hero>div:first-of-type{animation:signatureRise .9s .12s both var(--motion)}
+.hero .hero-card{border-radius:3px;box-shadow:0 24px 70px rgba(20,8,5,.22),inset 0 1px rgba(255,255,255,.22)}
+.hero .hero-actions .btn,.hero .hero-actions .btn-outline{min-height:48px}
+.hero .quick-strip{animation:signatureRise .8s .42s both var(--motion)}
+@keyframes signatureRise{from{opacity:0;transform:translate3d(0,26px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+/* Cards get a fine silk edge and a soft image sheen */
+.card{transform:translateZ(0);backface-visibility:hidden}
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0;background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.28) 48%,transparent 68%);transform:translateX(-120%)}
+.card:hover::after{opacity:1;animation:cardSilk .85s var(--motion) both}
+@keyframes cardSilk{to{transform:translateX(120%);opacity:0}}
+.image-frame{isolation:isolate}
+.image-frame::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border:1px solid rgba(197,163,107,.0);transition:border-color .35s,box-shadow .35s}
+.card:hover .image-frame::after{border-color:rgba(197,163,107,.72);box-shadow:inset 0 0 0 5px rgba(255,255,255,.08)}
+.image-frame .card-img{will-change:transform}
+/* buttons: tactile press + short ripple, no continuous work */
+.btn,.btn-outline{isolation:isolate}
+.btn:focus-visible,.btn-outline:focus-visible,.chip:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.chevar-ripple{position:absolute;border-radius:50%;pointer-events:none;z-index:2;background:rgba(255,255,255,.34);transform:scale(0);animation:chevarRipple .55s ease-out forwards}
+@keyframes chevarRipple{to{transform:scale(1);opacity:0}}
+/* elegant section divider */
+.section-head{position:relative}
+.section-head::before{content:"";position:absolute;left:0;bottom:-9px;width:100%;height:1px;background:linear-gradient(90deg,rgba(197,163,107,.55),rgba(158,71,54,.12),transparent)}
+.section-head h2::first-letter{color:var(--accent)}
+/* floating thread ornament — static SVG-like CSS, no canvas */
+.band{position:relative}
+.band::before,.band::after{content:"✧";position:absolute;top:50%;font-size:22px;color:rgba(255,255,255,.55);transform:translateY(-50%);pointer-events:none}
+.band::before{left:18px}.band::after{right:18px}
+/* accessible return-to-top control */
+#chevar-top{position:fixed;right:18px;bottom:18px;z-index:70;width:44px;height:44px;border:1px solid rgba(197,163,107,.65);border-radius:50%;background:rgba(69,29,42,.94);color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px rgba(35,15,18,.18);opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .25s,transform .25s,visibility .25s;cursor:pointer}
+#chevar-top.visible{opacity:1;visibility:visible;transform:translateY(0)}
+#chevar-top:hover{background:#6b2d3e;transform:translateY(-3px)}
+/* desktop-only pointer halo; hidden on touch devices */
+#chevar-halo{position:fixed;left:0;top:0;width:210px;height:210px;border-radius:50%;pointer-events:none;z-index:0;opacity:0;background:radial-gradient(circle,rgba(197,163,107,.075),transparent 68%);transform:translate(-50%,-50%);transition:opacity .25s}
+@media(hover:hover) and (pointer:fine) and (min-width:1000px){#chevar-halo{opacity:1}}
+/* avoid expensive filters and perpetual effects on mobile */
+@media(max-width:820px){.hero::before{inset:7px}.hero .hero-card{box-shadow:0 12px 28px rgba(20,8,5,.14)}.card::after{display:none}.image-frame .card-img{will-change:auto}#chevar-halo{display:none}}
+@media(hover:none),(pointer:coarse){.card:hover::after{animation:none}.hero .hero-card{transform:none}.logo:hover::after{opacity:0}}
+@media(prefers-reduced-motion:reduce){#chevar-progress span{transform:none!important}.hero>div:first-of-type,.hero .quick-strip{animation:none!important}.card::after{display:none!important}#chevar-halo{display:none!important}.chevar-ripple{display:none!important}}
+
+</style>
+<div id="intro" role="dialog" aria-label="Sayt haqida" aria-modal="true">
+  <h2 class="w">Chevarlar.uz ga xush kelibsiz!</h2>
+  <p class="w">Milliy nafislik. Zamonaviy qulaylik.</p>
+  <p class="about">Chevarlar va xaridorlarni birlashtiradigan milliy moda platformasi.</p>
+  <div class="acts">
+    <button type="button" class="btn" id="go">Saytga kirish</button>
+    <a class="btn" href="{% url 'atelier:chevar_bol' %}">Chevar bo'lish</a>
+    <a class="btn" href="{% url 'atelier:koylaklar' %}">Ko'ylaklarni ko'rish</a>
+  </div>
+</div>
+<button type="button" class="btn-outline" id="replay" aria-label="Sayt haqida ma'lumot">✦ Sayt haqida</button>
+<script>
+(()=>{
+  const intro=document.getElementById('intro');
+  const go=document.getElementById('go');
+  const replay=document.getElementById('replay');
+  if(!intro||!go||!replay)return;
+  const close=()=>{intro.classList.add('bye');try{sessionStorage.setItem('chevarIntroSeen','1')}catch(e){};setTimeout(()=>{intro.classList.remove('show','bye')},420)};
+  const open=()=>{intro.classList.remove('bye');intro.classList.add('show');go.focus()};
+  go.addEventListener('click',close);
+  intro.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{try{sessionStorage.setItem('chevarIntroSeen','1')}catch(e){}}));
+  replay.addEventListener('click',open);
+  intro.addEventListener('click',e=>{if(e.target===intro)close()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&intro.classList.contains('show'))close()});
+  let seen=false;try{seen=sessionStorage.getItem('chevarIntroSeen')==='1'}catch(e){}
+  if(!seen&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)open();
+
+  const title=document.querySelector('.hero h1');
+  if(title&&!title.dataset.motionReady){
+    title.dataset.motionReady='1';
+    const words=title.textContent.trim().split(/\s+/);
+    title.textContent='';
+    words.forEach((word,i)=>{const span=document.createElement('span');span.textContent=word;span.style.animationDelay=Math.min(i*.055,.5)+'s';title.append(span,' ')});
+  }
+
+  const targets=document.querySelectorAll('.card,.section-head,.order-box,.box,.filter-bar');
+  if('IntersectionObserver'in window&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('on');observer.unobserve(entry.target)}});
+    },{threshold:.08,rootMargin:'0px 0px -30px 0px'});
+    targets.forEach((el,i)=>{el.classList.add('rv');el.style.transitionDelay=(i%3)*.055+'s';observer.observe(el)});
+  }else{targets.forEach(el=>el.classList.add('on'))}
+
+  /* Subtle 3D tilt is desktop-only and runs only while a pointer is over a card. */
+  if(window.matchMedia('(hover:hover) and (pointer:fine) and (min-width:900px)').matches&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    document.querySelectorAll('.card').forEach(card=>{
+      card.addEventListener('pointermove',e=>{
+        const r=card.getBoundingClientRect();
+        const rx=((e.clientY-r.top)/r.height-.5)*-2.2;
+        const ry=((e.clientX-r.left)/r.width-.5)*2.2;
+        card.style.transform=`perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-2px)`;
+      },{passive:true});
+      card.addEventListener('pointerleave',()=>{card.style.transform=''} ,{passive:true});
+    });
+  }
+})();
+</script>
+
+<script>
+(()=>{
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const touch=window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  const progress=document.createElement('div');progress.id='chevar-progress';progress.innerHTML='<span></span>';document.body.appendChild(progress);
+  const bar=progress.firstElementChild;let ticking=false;
+  const updateProgress=()=>{const max=document.documentElement.scrollHeight-innerHeight;bar.style.transform=`scaleX(${max>0?scrollY/max:0})`;ticking=false};
+  addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(updateProgress);ticking=true}},{passive:true});updateProgress();
+
+  const top=document.createElement('button');top.id='chevar-top';top.type='button';top.setAttribute('aria-label','Yuqoriga qaytish');top.innerHTML='↑';document.body.appendChild(top);
+  const toggleTop=()=>top.classList.toggle('visible',scrollY>520);
+  addEventListener('scroll',toggleTop,{passive:true});toggleTop();
+  top.addEventListener('click',()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'}));
+
+  if(!reduce&&!touch&&innerWidth>=1000){
+    const halo=document.createElement('div');halo.id='chevar-halo';document.body.appendChild(halo);let raf=0,x=0,y=0;
+    addEventListener('pointermove',e=>{x=e.clientX;y=e.clientY;if(!raf)raf=requestAnimationFrame(()=>{halo.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;raf=0})},{passive:true});
+  }
+
+  if(!reduce){
+    document.addEventListener('click',e=>{
+      const btn=e.target.closest('.btn,.btn-outline');if(!btn||touch)return;
+      const r=btn.getBoundingClientRect(),size=Math.max(r.width,r.height)*1.45;
+      const dot=document.createElement('span');dot.className='chevar-ripple';dot.style.width=dot.style.height=size+'px';
+      dot.style.left=(e.clientX-r.left-size/2)+'px';dot.style.top=(e.clientY-r.top-size/2)+'px';btn.appendChild(dot);dot.addEventListener('animationend',()=>dot.remove(),{once:true});
+    });
+  }
+
+  /* Gentle entrance for hero slide images; no JS animation loop. */
+  document.querySelectorAll('.hero .slide').forEach((slide,i)=>{slide.style.backgroundColor='#3a1d18';slide.style.animationDelay=(i*7)+'s'});
+  /* Stagger only the first viewport's cards; observer already handles reveal. */
+  document.querySelectorAll('.grid .card').forEach((card,i)=>{card.style.transitionDelay=(i%4)*45+'ms'});
+})();
+</script>

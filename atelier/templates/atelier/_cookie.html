@@ -1,0 +1,22 @@
+<style>
+#cookie{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:90;max-width:640px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;text-align:center;padding:18px 20px;background:#fff;border:1px solid var(--border);border-radius:20px;box-shadow:0 18px 50px rgba(54,28,20,.25);animation:cookieUp .6s cubic-bezier(.16,1,.3,1) both}
+#cookie[hidden]{display:none}
+@keyframes cookieUp{from{opacity:0;transform:translateY(40px)}}
+@media(prefers-reduced-motion:reduce){#cookie{animation:none}}
+</style>
+<div id="cookie" role="region" aria-label="Cookie roziligi" hidden>
+  <p>🍪 Saytga kirganingizni va like'laringizni eslab qolish uchun cookie ishlatamiz.</p>
+  <button type="button" class="btn" data-cookie="hammasi">Hammasini qabul qilish</button>
+  <button type="button" class="btn-outline" data-cookie="zarur">Faqat zarurlari</button>
+</div>
+<script>
+(()=>{
+  const box=document.getElementById('cookie');
+  if(!/(^|; )cookie_rozilik=/.test(document.cookie))box.hidden=false;
+  box.addEventListener('click',e=>{
+    const b=e.target.closest('[data-cookie]');if(!b)return;
+    document.cookie='cookie_rozilik='+b.dataset.cookie+'; max-age=31536000; path=/; SameSite=Lax';
+    box.hidden=true;
+  });
+})();
+</script>

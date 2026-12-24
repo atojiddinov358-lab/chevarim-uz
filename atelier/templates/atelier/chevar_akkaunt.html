@@ -1,0 +1,70 @@
+{% extends "atelier/base.html" %}
+
+{% block title %}Mening akkauntim — CHEVARLAR.UZ
+<section style="margin-bottom:44px">
+  <div class="box">
+    <h2>Chevar profilini tahrirlash</h2>
+    <p class="subtitle">Viloyat va yo'nalishni tanlang, ma'lumotlarni yangilang.</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_profile" />
+      {% for field in profil_form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<p class="price-tag">{{ field.errors|striptags }}</p>{% endif %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn">Profilni saqlash</button>
+    </form>
+    <div class="verification-panel">
+      {% if chevar.is_verified %}<span class="verified-badge">✓ Tasdiqlangan chevar</span>
+      {% elif chevar.verification_requested %}<span class="badge">Tekshiruv kutilmoqda</span>
+      {% else %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="request_verification"><button class="btn-outline" type="submit">✓ Tasdiqlashni so'rash</button></form>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="section-head" style="margin-top: 28px;">
+  <h2>Mening akkauntim va profilim</h2>
+  <a href="{% url 'atelier:chevar_kabinet' %}" class="btn-outline">← Kabinetga qaytish</a>
+</div>
+
+<section class="two-col">
+  <div class="box">
+    <h2>Login va shaxsiy ma'lumotlar</h2>
+    <p class="subtitle">Tizimga kirish logini, ismingiz va emailingizni o'zgartiring.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_account" />
+      {% for field in akkaunt_form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<p class="price-tag">{{ field.errors|striptags }}</p>{% endif %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn">Saqlash</button>
+    </form>
+  </div>
+
+  <div class="box">
+    <h2>Parolni o'zgartirish</h2>
+    <p class="subtitle">Avval joriy parolni, so'ng yangi parolni kiriting.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="change_password" />
+      {% for field in parol_form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<p class="price-tag">{{ field.errors|striptags }}</p>{% endif %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn-outline">Parolni yangilash</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

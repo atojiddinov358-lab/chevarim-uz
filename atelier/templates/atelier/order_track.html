@@ -1,0 +1,39 @@
+{% extends "atelier/base.html" %}
+{% block title %}Buyurtmani kuzatish — CHEVARLAR.UZ{% endblock %}
+{% block content %}
+<section class="order-section" style="padding:36px 0 70px">
+  <div class="order-box" style="max-width:760px">
+    <span class="badge">CHEVARLAR.UZ · BUYURTMA</span>
+    <h1 style="margin:12px 0">Buyurtma holati</h1>
+    <p class="subtitle">Kuzatish raqami: <strong>{{ order.tracking_id }}</strong></p>
+    <div class="detail-facts">
+      <div class="detail-fact"><small>Buyurtma sanasi</small><br><strong>{{ order.created_at|date:"d.m.Y H:i" }}</strong></div>
+      <div class="detail-fact"><small>Joriy holat</small><br><strong>{{ order.get_status_display }}</strong></div>
+      {% if order.koylak %}<div class="detail-fact"><small>Mahsulot</small><br><strong>{{ order.koylak.title }}</strong></div>{% endif %}
+      {% if order.chevar %}<div class="detail-fact"><small>Chevar</small><br><strong>{{ order.chevar.name }}</strong></div>{% endif %}
+    </div>
+    <h2 style="margin:24px 0 14px">Buyurtma tarixi</h2>
+    <ol class="timeline">
+      {% for item in history %}
+      <li class="timeline-item"><span class="timeline-dot"></span><div><strong>{{ item.get_status_display }}</strong><p class="chevar-meta">{{ item.created_at|date:"d.m.Y H:i" }}{% if item.izoh %} · {{ item.izoh }}{% endif %}</p></div></li>
+      {% empty %}<li>Buyurtma tarixi hozircha mavjud emas.</li>{% endfor %}
+    </ol>
+    {% if can_cancel %}
+    <form method="post" action="{% url 'atelier:order_cancel' order.tracking_id token %}" onsubmit="return confirm('Buyurtmani bekor qilmoqchimisiz?')" style="margin-top:24px">{% csrf_token %}<button class="btn-outline btn-danger" type="submit">Buyurtmani bekor qilish</button></form>
+    {% endif %}
+    {% if review_submitted %}
+      <div class="detail-fact" style="margin-top:24px"><strong>Sharhingiz yuborilgan.</strong><p class="chevar-meta">Saytda ko'rsatilishi uchun administrator tasdig'i kutilmoqda.</p></div>
+    {% elif review_form %}
+      <div style="margin-top:28px"><h2>Buyurtma haqida fikringiz</h2><p class="subtitle">Sharh faqat yetkazilgan buyurtmalar uchun qabul qilinadi.</p>
+        <form method="post" action="{% url 'atelier:review_submit' order.tracking_id token %}">{% csrf_token %}
+          {% for field in review_form %}<div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<p class="price-tag">{{ field.errors|striptags }}</p>{% endif %}</div>{% endfor %}
+          <button class="btn" type="submit">Sharhni yuborish</button>
+        </form>
+      </div>
+    {% endif %}
+    <p class="chevar-meta" style="margin-top:24px">Ushbu maxsus havolani saqlang. Buyurtma ma'lumotlari havola orqali himoyalangan.</p>
+    <a class="btn" href="{% url 'atelier:home' %}">Bosh sahifaga qaytish</a>
+  </div>
+</section>
+<style>.timeline{list-style:none;border-left:2px solid var(--border);margin:0 0 0 9px;padding:0 0 0 22px}.timeline-item{position:relative;padding:0 0 22px}.timeline-dot{position:absolute;left:-29px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}.timeline-item p{margin-top:4px}</style>
+{% endblock %}

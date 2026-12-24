@@ -1,0 +1,29 @@
+{% extends "atelier/base.html" %}
+
+{% block title %}Chevar kabinetiga kirish — Chevarlar.uz{% endblock %}
+
+{% block content %}
+<section class="order-section" style="padding-top: 36px;">
+  <div class="order-box" style="max-width: 500px;">
+    <h2>Chevar kabinetiga kirish</h2>
+    <p class="subtitle">Mahsulot qo'shish va buyurtmalarni ko'rish uchun kiring.</p>
+    {% if error_msg %}
+      <div class="alert-error">{{ error_msg }}</div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="id_username">Login (username)</label>
+        <input id="id_username" type="text" name="username" class="form-input" required />
+      </div>
+      <div class="form-group">
+        <label for="id_password">Parol</label>
+        <input id="id_password" type="password" name="password" class="form-input" required />
+      </div>
+      <button type="submit" class="btn">Kirish</button>
+      <a href="{% url 'atelier:chevar_bol' %}" class="btn-outline" style="margin-left:8px;">Chevar bo'lish</a>
+    </form>
+    <p style="margin-top:18px"><a href="{% url 'admin:index' %}" class="btn-outline">⚙ Admin panelga kirish</a></p>
+  </div>
+</section>
+{% endblock %}

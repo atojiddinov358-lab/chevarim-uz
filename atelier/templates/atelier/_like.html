@@ -1,0 +1,9 @@
+<form class="like-form" method="post" action="{% url 'atelier:like' tur obj.pk %}">
+  {% csrf_token %}
+  <button type="submit" class="like-btn{% if obj.liked %} liked{% endif %}" aria-pressed="{% if obj.liked %}true{% else %}false{% endif %}" aria-label="Yoqdi">
+    <span class="like-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.500-4.600-9.600-9.200C.900 8.400 2.900 4.500 6.600 4.500c2.200 0 3.900 1.200 5.400 3.100 1.500-1.900 3.200-3.100 5.400-3.100 3.700 0 5.700 3.900 4.200 7.300C19.500 16.400 12 21 12 21z"/></svg>
+    </span>
+    <span class="like-count">{{ obj.likes_count }}</span>
+  </button>
+</form>

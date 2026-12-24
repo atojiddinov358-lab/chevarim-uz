@@ -1,0 +1,59 @@
+<style>
+.like-form{display:inline-block;margin:0;position:relative;z-index:3}
+.like-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px 8px 12px;border-radius:999px;border:1.5px solid #ecd5ce;background:#fff;color:#6b625b;font:700 .95rem inherit;cursor:pointer;transition:transform .18s,border-color .25s,background .25s,color .25s,box-shadow .25s;-webkit-tap-highlight-color:transparent}
+.like-btn:hover{border-color:#e0486a;transform:translateY(-2px);box-shadow:0 8px 20px rgba(224,72,106,.2)}
+.like-btn:active{transform:scale(.92)}
+.like-btn:focus-visible{outline:2px solid #c5a36b;outline-offset:3px}
+.like-btn.liked{border-color:transparent;background:linear-gradient(135deg,#ffe3ea,#fff0e6);color:#c2224a}
+.like-icon{position:relative;display:grid;place-items:center;width:26px;height:26px}
+.like-icon svg{width:24px;height:24px;overflow:visible;fill:transparent;stroke:#9e4736;stroke-width:1.8;transition:fill .2s,stroke .2s}
+.liked .like-icon svg{fill:#e0294f;stroke:#e0294f}
+.like-btn.boom svg{animation:yurak .7s cubic-bezier(.2,.8,.3,1)}
+@keyframes yurak{0%{transform:scale(1)}15%{transform:scale(.3)}45%{transform:scale(1.55) rotate(-12deg)}65%{transform:scale(.88) rotate(8deg)}100%{transform:scale(1)}}
+.like-btn.boom .like-icon::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px dashed #c5a36b;animation:chok .65s ease-out forwards}
+@keyframes chok{from{transform:scale(.2) rotate(0);opacity:1}to{transform:scale(1.9) rotate(120deg);opacity:0}}
+.spark{position:fixed;z-index:9999;pointer-events:none;left:0;top:0;line-height:1}
+.like-count{display:inline-block;min-width:1.2em;font-variant-numeric:tabular-nums}
+.like-count.roll{animation:son .4s ease}
+@keyframes son{from{transform:translateY(70%);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.like-btn.boom svg,.like-btn.boom .like-icon::after,.like-count.roll{animation:none}}
+</style>
+<script>
+(()=>{
+  const calm=matchMedia('(prefers-reduced-motion: reduce)');
+  const replay=(el,cls)=>{el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)};
+  const burst=btn=>{
+    if(calm.matches)return;
+    const r=btn.querySelector('.like-icon').getBoundingClientRect();
+    const x=r.left+r.width/2,y=r.top+r.height/2;
+    const shapes=['♥','✦','●','♥'],colors=['#e0294f','#c5a36b','#9e4736','#ff8fa6','#7a4fb5'];
+    for(let i=0;i<18;i++){
+      const s=document.createElement('span');s.className='spark';s.textContent=shapes[i%shapes.length];
+      s.style.color=colors[i%colors.length];s.style.fontSize=(8+Math.random()*12)+'px';document.body.appendChild(s);
+      const a=i/18*Math.PI*2,d=35+Math.random()*50;
+      const at=(dx,dy,k)=>`translate(${x+dx}px,${y+dy}px) translate(-50%,-50%) scale(${k})`;
+      s.animate([{transform:at(0,0,.3),opacity:1},{transform:at(Math.cos(a)*d,Math.sin(a)*d,1.2),opacity:1,offset:.6},{transform:at(Math.cos(a)*d*1.15,Math.sin(a)*d+30,0),opacity:0}],{duration:700+Math.random()*300,easing:'cubic-bezier(.15,.7,.3,1)'}).onfinish=()=>s.remove();
+    }
+  };
+  const paint=(btn,liked,count)=>{
+    btn.classList.toggle('liked',liked);btn.setAttribute('aria-pressed',liked);
+    const n=btn.querySelector('.like-count');n.textContent=count;replay(n,'roll');
+  };
+  document.addEventListener('submit',async e=>{
+    const form=e.target.closest('.like-form');if(!form)return;
+    e.preventDefault();
+    const btn=form.querySelector('.like-btn');if(btn.dataset.busy)return;
+    btn.dataset.busy='1';
+    const was=btn.classList.contains('liked'),old=+btn.querySelector('.like-count').textContent;
+    paint(btn,!was,old+(was?-1:1));
+    if(!was){replay(btn,'boom');burst(btn)}else btn.classList.remove('boom');
+    try{
+      const res=await fetch(form.action,{method:'POST',body:new FormData(form),headers:{'X-Requested-With':'fetch'}});
+      if(!res.ok)throw 0;
+      const data=await res.json();paint(btn,data.liked,data.count);
+      document.dispatchEvent(new CustomEvent('like:changed'));
+    }catch(_){paint(btn,was,old);alert("Like saqlanmadi. Internetni tekshirib, qaytadan bosing.")}
+    delete btn.dataset.busy;
+  });
+})();
+</script>

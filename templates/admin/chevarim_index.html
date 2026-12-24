@@ -1,0 +1,101 @@
+{% extends "admin/index.html" %}
+{% load i18n %}
+
+{% block content %}
+<div class="cv-dash">
+
+  <section class="cv-hero cv-in" style="--i:0">
+    <div>
+      <p class="cv-eyebrow">{% now "j-F, Y" %}</p>
+      <h2>Xush kelibsiz, {{ user.get_short_name|default:user.get_username }}! 👋</h2>
+      <p class="cv-sub">Bugun saytda nimalar bo'layotganini shu yerdan kuzating va boshqaring.</p>
+    </div>
+    <div class="cv-actions">
+      <a class="cv-btn cv-btn--gold" href="{{ cv_links.order }}">📦 Buyurtmalar</a>
+      <a class="cv-btn" href="{{ cv_links.chevar_add }}">+ Chevar</a>
+      <a class="cv-btn" href="{{ cv_links.koylak_add }}">+ Ko'ylak</a>
+      <a class="cv-btn cv-btn--ghost" href="{{ cv_links.site }}" target="_blank" rel="noopener">Saytni ochish ↗</a>
+    </div>
+  </section>
+
+  {% if cv_attention %}
+  <section class="cv-attention cv-in" style="--i:1">
+    <strong>🔔 Diqqat talab qiladi</strong>
+    {% for a in cv_attention %}<a href="{{ a.url }}">{{ a.text }}</a>{% endfor %}
+  </section>
+  {% endif %}
+
+  <section class="cv-stats">
+    {% for s in cv_stats %}
+    <a class="cv-stat tone-{{ s.tone }} cv-in" href="{{ s.url }}" style="--i:{{ forloop.counter|add:1 }}">
+      <span class="cv-stat-ico">{{ s.icon }}</span>
+      <b data-count="{{ s.value }}">{{ s.value }}</b>
+      <span class="cv-stat-label">{{ s.label }}</span>
+      <small>{{ s.hint }}</small>
+    </a>
+    {% endfor %}
+  </section>
+
+  <div class="cv-grid">
+    <section class="cv-panel cv-in" style="--i:8">
+      <header><h3>So'nggi 7 kunlik buyurtmalar</h3><span class="cv-pill">{{ cv_week_total }} ta</span></header>
+      <div class="cv-bars">
+        {% for d in cv_week %}
+        <div class="cv-bar" style="--h:{{ d.pct }}%;--d:{{ forloop.counter0 }}" title="{{ d.label }}: {{ d.n }} ta">
+          <em>{{ d.n }}</em><i></i><span>{{ d.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="cv-panel cv-in" style="--i:9">
+      <header><h3>Buyurtma holatlari</h3><span class="cv-pill">{{ cv_total_orders }} ta</span></header>
+      <ul class="cv-status-list">
+        {% for s in cv_statuses %}
+        <li><a href="{{ s.url }}">
+          <span class="cv-dot" style="--c:{{ s.color }}"></span>
+          <span class="cv-st-name">{{ s.label }}</span>
+          <span class="cv-st-n">{{ s.n }}</span>
+          <span class="cv-track"><i style="--w:{{ s.pct }}%;--c:{{ s.color }}"></i></span>
+        </a></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="cv-panel cv-in" style="--i:10">
+      <header><h3>So'nggi buyurtmalar</h3><a class="cv-more" href="{{ cv_links.order }}">Hammasi →</a></header>
+      {% if cv_recent %}
+      <ul class="cv-list">
+        {% for r in cv_recent %}
+        <li><a href="{{ r.url }}">
+          <span class="cv-avatar">{{ r.obj.customer_name|slice:":1"|upper }}</span>
+          <span class="cv-li-main"><b>{{ r.obj.customer_name }}</b>
+            <small>{% if r.obj.koylak %}{{ r.obj.koylak.title }}{% else %}Buyurtma{% endif %} · {{ r.obj.created_at|timesince }} oldin</small></span>
+          <span class="cv-badge" style="--c:{{ r.color }}">{{ r.obj.get_status_display }}</span>
+        </a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="cv-empty">Hozircha buyurtma yo'q.</p>{% endif %}
+    </section>
+
+    <section class="cv-panel cv-in" style="--i:11">
+      <header><h3>Eng sevimli chevarlar</h3><span class="cv-pill">❤ like</span></header>
+      {% if cv_top_chevars %}
+      <ul class="cv-status-list">
+        {% for c in cv_top_chevars %}
+        <li><a href="{% url 'admin:atelier_chevar_change' c.obj.pk %}">
+          <span class="cv-avatar cv-avatar--gold">{{ forloop.counter }}</span>
+          <span class="cv-st-name">{{ c.obj.name }}</span>
+          <span class="cv-st-n">{{ c.likes }}</span>
+          <span class="cv-track"><i style="--w:{{ c.pct }}%;--c:#c9972f"></i></span>
+        </a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="cv-empty">Hozircha chevar yo'q.</p>{% endif %}
+    </section>
+  </div>
+
+  <h2 class="cv-sec">Barcha bo'limlar</h2>
+</div>
+{{ block.super }}
+{% endblock %}

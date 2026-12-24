@@ -1,0 +1,25 @@
+{% extends "atelier/base.html" %}
+
+{% block title %}Buyurtma berish — Chevarlar.uz{% endblock %}
+
+{% block content %}
+<section class="order-section" style="padding-top: 36px;">
+  <div class="order-box">
+    <h2>Buyurtma qoldirish</h2>
+    <p class="subtitle">Viloyatingiz, ko'ylak yoki chevarni tanlang va buyurtma yuboring.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+            <p class="price-tag">{{ field.errors|striptags }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn">Buyurtmani yuborish</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

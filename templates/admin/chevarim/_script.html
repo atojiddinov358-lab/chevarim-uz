@@ -1,0 +1,53 @@
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Raqamlar 0 dan sanab chiqadi
+  document.querySelectorAll("[data-count]").forEach(function (el) {
+    var target = parseInt(el.getAttribute("data-count"), 10) || 0;
+    if (reduce || target === 0) { el.textContent = target; return; }
+    var start = null, dur = 900 + Math.min(target, 400) * 2;
+    el.textContent = "0";
+    function step(ts) {
+      if (start === null) start = ts;
+      var p = Math.min((ts - start) / dur, 1);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    }
+    setTimeout(function () { requestAnimationFrame(step); }, 250);
+  });
+
+  // Jadval qatorlari birin-ketin paydo bo'ladi
+  document.querySelectorAll("#result_list tbody tr").forEach(function (tr, i) {
+    tr.style.setProperty("--r", Math.min(i, 24));
+  });
+
+  // Tugmalarda to'lqin effekti
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("input[type=submit], .button, .object-tools a, .cv-btn");
+    if (!b || reduce || b.tagName === "INPUT") return;
+    var r = b.getBoundingClientRect(), size = Math.max(r.width, r.height);
+    var s = document.createElement("span");
+    s.className = "cv-ripple";
+    s.style.cssText = "width:" + size + "px;height:" + size + "px;left:" + (e.clientX - r.left - size / 2) + "px;top:" + (e.clientY - r.top - size / 2) + "px";
+    if (getComputedStyle(b).position === "static") b.style.position = "relative";
+    b.style.overflow = "hidden";
+    b.appendChild(s);
+    setTimeout(function () { s.remove(); }, 650);
+  });
+
+  // Saqlashda tugma "aylanadi" (ikki marta bosishdan himoya)
+  document.querySelectorAll("#content form").forEach(function (f) {
+    f.addEventListener("submit", function (e) {
+      var btn = e.submitter;
+      if (!btn || btn.name === "_popup" || f.id === "changelist-search") return;
+      if (btn.dataset.cvBusy) { e.preventDefault(); return; }
+      btn.dataset.cvBusy = "1";
+      setTimeout(function () { btn.classList.add("cv-loading"); }, 0);
+    });
+  });
+  window.addEventListener("pageshow", function () {
+    document.querySelectorAll("[data-cv-busy]").forEach(function (b) { delete b.dataset.cvBusy; b.classList.remove("cv-loading"); });
+  });
+})();
+</script>

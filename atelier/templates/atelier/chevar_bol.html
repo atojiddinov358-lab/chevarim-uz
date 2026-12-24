@@ -1,0 +1,26 @@
+{% extends "atelier/base.html" %}
+
+{% block title %}Chevar bo'lish — Chevarlar.uz{% endblock %}
+
+{% block content %}
+<section class="order-section" style="padding-top: 36px;">
+  <div class="order-box">
+    <h2>Chevar bo'lish (Ro'yxatdan o'tish)</h2>
+    <p class="subtitle">Viloyat va yo'nalishni tanlang, profil yarating va mahsulot qo'shing.</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+            <p class="price-tag">{{ field.errors|striptags }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn">Chevar profilini yaratish</button>
+      <a href="{% url 'atelier:chevar_kirish' %}" class="btn-outline" style="margin-left:8px;">Akkauntim bor (Kirish)</a>
+    </form>
+  </div>
+</section>
+{% endblock %}

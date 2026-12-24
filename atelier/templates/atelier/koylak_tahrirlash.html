@@ -1,0 +1,12 @@
+{% extends "atelier/base.html" %}
+{% block title %}Mahsulotni tahrirlash — CHEVARLAR.UZ{% endblock %}
+{% block content %}
+<section class="order-section" style="padding:36px 0 70px"><div class="order-box" style="max-width:760px">
+  <span class="badge">MAHSULOTNI BOSHQARISH</span><h1 style="margin:12px 0">{{ koylak.title }} — tahrirlash</h1>
+  <p class="subtitle">Rasmlarni tanlamasangiz, mavjud galereya saqlanadi. Yangi rasmlar tanlansa, galereya yangilanadi.</p>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    {% for field in form %}<div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<p class="price-tag">{{ field.errors|striptags }}</p>{% endif %}</div>{% endfor %}
+    <button class="btn" type="submit">O'zgarishlarni saqlash</button> <a class="btn-outline" href="{% url 'atelier:chevar_kabinet' %}">Bekor qilish</a>
+  </form>
+</div></section>
+{% endblock %}

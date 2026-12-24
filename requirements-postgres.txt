@@ -1,0 +1,3 @@
+# Faqat PostgreSQL ishlatsangiz (VPS): pip install -r requirements-postgres.txt
+-r requirements.txt
+psycopg[binary]>=3.2

@@ -1,0 +1,473 @@
+{% extends "atelier/base.html" %}
+
+{% block title %}Chevar kabineti — Chevarlar.uz{% endblock %}
+
+{% block content %}
+<div class="section-head" style="margin-top: 28px;">
+  <h2>Chevar kabineti: {{ chevar.name }}</h2>
+  <span class="badge">{{ chevar.city }} · {{ chevar.specialty }}</span>
+  <a href="{% url 'atelier:chevar_akkaunt' %}" class="btn-outline">👤 Akkaunt va profil</a>
+</div>
+
+<section class="dashboard-metrics" aria-label="Kabinet statistikasi">
+  <div class="metric-card"><span>Mahsulotlar</span><strong>{{ analytics.products }}</strong></div>
+  <div class="metric-card"><span>Yoqtirishlar</span><strong>{{ analytics.likes }}</strong></div>
+  <div class="metric-card"><span>Buyurtmalar</span><strong>{{ analytics.orders }}</strong></div>
+  <div class="metric-card"><span>Yangi buyurtma</span><strong>{{ analytics.pending }}</strong></div>
+  <div class="metric-card"><span>Yetkazilgan</span><strong>{{ analytics.completed }}</strong></div>
+  <div class="metric-card"><span>Buyurtma qiymati (taxminiy)</span><strong>{{ analytics.order_value }} so'm</strong></div>
+</section>
+
+{% if unread_notifications %}
+<div class="box notification-box"><h3>Bildirishnomalar · {{ unread_notifications }} ta yangi</h3>
+  {% for n in notifications %}<div class="notification-row"><div><strong>{{ n.title }}</strong><p>{{ n.message }}</p><small>{{ n.created_at|date:"d.m.Y H:i" }}</small></div><form method="post" action="{% url 'atelier:notification_read' n.pk %}">{% csrf_token %}<button class="btn-outline" type="submit">O'qildi</button></form></div>{% endfor %}
+</div>
+{% endif %}
+
+<section style="margin-bottom:44px">
+  <div class="box">
+    <h2>Yangi mahsulot (ko'ylak) qo'shish</h2>
+    <p class="subtitle">Ko'ylak nomi, turi, narxi va 1–5 ta rasmini osongina yuklang. Birinchi rasm asosiy bo'ladi.</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_koylak" />
+      {% for field in koylak_form %}
+        {% if field.name == 'photos' %}
+          <div class="form-group">
+            <label for="{{ field.id_for_label }}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <span>{{ field.label }}</span>
+              <span id="photoCounter" class="photo-counter">0 / 5 ta (min 1)</span>
+            </label>
+
+            <div id="photoDropZone" class="photo-dropzone" role="button" tabindex="0" aria-label="Rasm qo'shish">
+              <input id="{{ field.id_for_label }}" type="file" name="photos" accept="image/*" multiple class="photo-input-hidden" />
+              <div class="photo-dropzone-icon" aria-hidden="true">📸</div>
+              <p class="photo-dropzone-title">+ Rasm qo'shish (1–5 ta)</p>
+              <p class="photo-dropzone-sub">Bir nechtasini birdaniga tanlang, bitta-bitta qo'shing yoki shu yerga tashlang</p>
+              <div class="photo-progress" aria-hidden="true"><div id="photoProgressBar" class="photo-progress-bar"></div></div>
+            </div>
+
+            <div id="photoPreviewGrid" class="photo-preview-grid"></div>
+            <p id="photoStatusMsg" class="photo-status-msg"></p>
+            {% if field.errors %}
+              <p class="price-tag" style="margin-top:6px;">{{ field.errors|striptags }}</p>
+            {% endif %}
+          </div>
+        {% else %}
+          <div class="form-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}
+              <p class="price-tag">{{ field.errors|striptags }}</p>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+      <button type="submit" class="btn">Mahsulotni qo'shish</button>
+    </form>
+  </div>
+</section>
+
+<div class="section-head"><h2>Portfolio ishlaringiz ({{ chevar.portfolio.count }})</h2></div>
+<section class="box" style="margin-bottom:28px">
+  <form method="post" enctype="multipart/form-data" class="portfolio-form">{% csrf_token %}<input type="hidden" name="action" value="add_portfolio">
+    <div class="form-group"><label for="{{ portfolio_form.image.id_for_label }}">Ish namunasi rasmi</label>{{ portfolio_form.image }}{% if portfolio_form.image.errors %}<p class="price-tag">{{ portfolio_form.image.errors|striptags }}</p>{% endif %}</div>
+    <div class="form-group"><label for="{{ portfolio_form.caption.id_for_label }}">Qisqa izoh</label>{{ portfolio_form.caption }}</div>
+    <button class="btn-outline" type="submit">Portfolio'ga qo'shish</button>
+  </form>
+  <div class="portfolio-grid">{% for item in chevar.portfolio.all %}<figure><img src="{{ item.image.url }}" alt="{{ item.caption|default:chevar.name }}" loading="lazy"><figcaption>{{ item.caption }}</figcaption></figure>{% empty %}<p class="chevar-meta">Hali portfolio rasmlari qo'shilmagan.</p>{% endfor %}</div>
+</section>
+
+<div class="section-head">
+  <h2>Sizning qo'shgan mahsulotlaringiz ({{ koylaks.count }})</h2>
+</div>
+
+<section class="grid">
+  {% for koylak in koylaks %}
+    <div class="card">
+      <div>
+        {% if koylak.image %}
+          <a class="image-frame image-frame--product" href="{% url 'atelier:koylak_detail' koylak.pk %}"><img src="{{ koylak.image.url }}" alt="{{ koylak.title }}" class="card-img" loading="lazy" /></a>
+        {% endif %}
+        <p class="chevar-meta">{{ koylak.rasmlar.count|add:1 }} ta rasm · <a href="{% url 'atelier:koylak_detail' koylak.pk %}">Ko'rib chiqish →</a></p>
+        <span class="badge">{{ koylak.get_category_display }}</span>
+        <h3>{{ koylak.title }}</h3>
+        <p>{{ koylak.description }}</p>
+        <div class="chevar-meta">Muddat: {{ koylak.estimated_days }} kun</div>
+      </div>
+      <div class="price-row">
+        <span class="price-tag">{{ koylak.price }} so'm</span>
+        <a class="btn-outline" href="{% url 'atelier:koylak_tahrirlash' koylak.pk %}">Tahrirlash</a>
+        <form method="post" action="{% url 'atelier:koylak_ochirish' koylak.pk %}" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn-outline btn-danger">O'chirish</button>
+        </form>
+      </div>
+    </div>
+  {% empty %}
+    <div class="card empty">{% include "atelier/_bosh.html" %}
+      <h3>Hali mahsulot qo'shilmagan</h3>
+      <p>Chap tarafdagi forma orqali birinchi ko'ylagingizni qo'shing.</p>
+    </div>
+  {% endfor %}
+</section>
+
+<div class="section-head">
+  <h2>Sizga kelgan buyurtmalar ({{ buyurtmalar.count }})</h2>
+</div>
+
+<section class="grid" style="padding-bottom: 70px;">
+  {% for b in buyurtmalar %}
+    <div class="card">
+      <div>
+        <span class="badge">{{ b.get_status_display }}</span>
+        <h3>{{ b.customer_name }} — {{ b.phone }}</h3>
+        <p><strong>Viloyat:</strong> {{ b.region }}</p>
+        <p><strong>Ko'ylak:</strong> {{ b.koylak|default:"Individual tikuv" }}</p>
+        {% if b.measurements_note %}
+          <p style="margin-top:6px;"><strong>O'lcham / izoh:</strong> {{ b.measurements_note }}</p>
+        {% endif %}
+        <p class="chevar-meta">Kuzatish raqami: {{ b.tracking_id }}</p>
+        <form method="post" action="{% url 'atelier:order_update_status' b.pk %}" class="status-form">{% csrf_token %}<label for="status-{{ b.pk }}">Holatni yangilash</label><select id="status-{{ b.pk }}" name="status" class="form-input">{% for val,label in status_choices %}<option value="{{ val }}" {% if b.status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="btn-outline" type="submit">Saqlash</button></form>
+      </div>
+      <div class="chevar-meta">{{ b.created_at|date:"d.m.Y H:i" }}</div>
+    </div>
+  {% empty %}
+    <div class="card empty">{% include "atelier/_bosh.html" %}
+      <h3>Hali buyurtmalar yo'q</h3>
+      <p>Mijozlar buyurtma berganda shu yerda ko'rinadi.</p>
+    </div>
+  {% endfor %}
+</section>
+
+
+<style>
+  .photo-counter {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #f4e9e1;
+    color: #9e4736;
+    transition: background .25s ease, color .25s ease, transform .25s ease;
+  }
+  .photo-counter.is-ready { background: #e6f4ea; color: #1e7e34; transform: scale(1.04); }
+  .photo-counter.is-warn { background: #fce8e6; color: #b3261e; }
+
+  .photo-dropzone {
+    position: relative;
+    border: 2px dashed rgba(158, 71, 54, 0.35);
+    border-radius: 16px;
+    padding: 22px 16px;
+    text-align: center;
+    background: linear-gradient(135deg, #fffaf6, #f7ede6);
+    cursor: pointer;
+    transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease, background .22s ease;
+    overflow: hidden;
+  }
+  .photo-dropzone:hover, .photo-dropzone:focus-visible {
+    border-color: #9e4736;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(158, 71, 54, 0.12);
+    outline: none;
+  }
+  .photo-dropzone.is-dragover {
+    border-color: #9e4736;
+    background: #f4e3d8;
+    transform: scale(1.015);
+    box-shadow: 0 12px 28px rgba(158, 71, 54, 0.18);
+  }
+  .photo-dropzone.is-shake {
+    animation: dropShake .4s ease;
+    border-color: #b3261e;
+  }
+  .photo-input-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .photo-dropzone-icon {
+    font-size: 2rem;
+    line-height: 1;
+    margin-bottom: 8px;
+    transition: transform .25s ease;
+  }
+  .photo-dropzone:hover .photo-dropzone-icon,
+  .photo-dropzone.is-dragover .photo-dropzone-icon {
+    transform: translateY(-3px) scale(1.08);
+  }
+  .photo-dropzone-title {
+    margin: 0;
+    font-weight: 700;
+    color: #9e4736;
+    font-size: 0.98rem;
+  }
+  .photo-dropzone-sub {
+    margin: 4px 0 0;
+    font-size: 0.8rem;
+    color: #6f5f58;
+  }
+  .photo-progress {
+    height: 6px;
+    width: 100%;
+    max-width: 240px;
+    margin: 12px auto 0;
+    border-radius: 999px;
+    background: rgba(158, 71, 54, 0.12);
+    overflow: hidden;
+  }
+  .photo-progress-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #c2654c, #9e4736);
+    transition: width .35s cubic-bezier(.2,.8,.2,1), background .3s ease;
+  }
+  .photo-progress-bar.is-ready {
+    background: linear-gradient(90deg, #2e9e5b, #1e7e34);
+  }
+
+  .photo-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .photo-thumb-card {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(158, 71, 54, 0.18);
+    background: #f4e9e1;
+    box-shadow: 0 4px 12px rgba(40, 20, 10, 0.08);
+    animation: thumbPopIn .28s cubic-bezier(.2,.85,.3,1.2) both;
+    transition: transform .2s ease, opacity .2s ease;
+  }
+  .photo-thumb-card:hover { transform: translateY(-2px); }
+  .photo-thumb-card.is-removing { opacity: 0; transform: scale(0.8); }
+  .photo-thumb-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .photo-thumb-remove {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94);
+    color: #2b211e;
+    font-weight: 800;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    transition: background .18s ease, color .18s ease, transform .18s ease;
+  }
+  .photo-thumb-remove:hover {
+    background: #b3261e;
+    color: #fff;
+    transform: scale(1.1);
+  }
+  .photo-thumb-badge {
+    position: absolute;
+    bottom: 5px;
+    left: 5px;
+    background: #9e4736;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .photo-status-msg {
+    margin: 8px 0 0;
+    font-size: 0.82rem;
+    min-height: 1.1em;
+    color: #6f5f58;
+    transition: color .2s ease;
+  }
+  .photo-status-msg.is-error { color: #b3261e; font-weight: 600; }
+  .photo-status-msg.is-ok { color: #1e7e34; font-weight: 600; }
+
+  @keyframes thumbPopIn {
+    from { opacity: 0; transform: scale(0.84) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes dropShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .photo-dropzone, .photo-thumb-card, .photo-progress-bar, .photo-counter { transition: none !important; animation: none !important; }
+  }
+</style>
+
+<style>
+.dashboard-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:18px 0 24px}.metric-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow)}.metric-card span{display:block;color:var(--muted);font-size:.82rem}.metric-card strong{display:block;font-size:1.55rem;margin-top:4px}.notification-box{margin:0 0 24px}.notification-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--border)}.notification-row p{margin:3px 0}.notification-row small{color:var(--muted)}.verification-panel{margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}.verified-badge{display:inline-flex;padding:6px 12px;border-radius:99px;background:#e8f5ec;color:#176b37;font-weight:700;font-size:.85rem}.status-form{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-top:12px}.status-form label{font-size:.82rem;font-weight:700}.status-form select{max-width:190px}.status-form button{white-space:nowrap}.portfolio-form{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}.portfolio-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:18px}.portfolio-grid figure{margin:0}.portfolio-grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;background:#eee}.portfolio-grid figcaption{font-size:.82rem;color:var(--muted);margin-top:4px}
+@media(max-width:850px){.dashboard-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.portfolio-form{grid-template-columns:1fr}}
+@media(max-width:560px){.dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.notification-row{align-items:flex-start;flex-direction:column}.status-form{align-items:stretch}.status-form select{max-width:none;width:100%}}
+</style>
+
+<script>
+(() => {
+  const dropZone = document.getElementById('photoDropZone');
+  const input = dropZone ? dropZone.querySelector('input[type="file"]') : null;
+  const grid = document.getElementById('photoPreviewGrid');
+  const counter = document.getElementById('photoCounter');
+  const statusMsg = document.getElementById('photoStatusMsg');
+  const progressBar = document.getElementById('photoProgressBar');
+  const form = dropZone ? dropZone.closest('form') : null;
+  if (!dropZone || !input || !grid) return;
+
+  const MIN_FILES = 1;
+  const MAX_FILES = 5;
+  let selectedFiles = [];
+
+  const fileKey = f => `${f.name}-${f.size}-${f.lastModified}`;
+
+  const syncInput = () => {
+    const dt = new DataTransfer();
+    selectedFiles.forEach(f => dt.items.add(f));
+    input.files = dt.files;
+  };
+
+  const updateUI = (customMsg, isError = false) => {
+    const count = selectedFiles.length;
+    counter.textContent = `${count} / ${MAX_FILES} ta (min ${MIN_FILES})`;
+    counter.classList.toggle('is-ready', count >= MIN_FILES && count <= MAX_FILES);
+    counter.classList.toggle('is-warn', count > 0 && count < MIN_FILES);
+
+    progressBar.style.width = `${Math.min(100, (count / MAX_FILES) * 100)}%`;
+    progressBar.classList.toggle('is-ready', count >= MIN_FILES);
+
+    if (customMsg) {
+      statusMsg.textContent = customMsg;
+      statusMsg.className = 'photo-status-msg ' + (isError ? 'is-error' : 'is-ok');
+      return;
+    }
+
+    if (count === 0) {
+      statusMsg.textContent = "Kamida 1 ta rasm yuklang (ko'pi bilan 5 ta).";
+      statusMsg.className = 'photo-status-msg';
+    } else if (count < MIN_FILES) {
+      statusMsg.textContent = `Yana kamida ${MIN_FILES - count} ta rasm qo'shing (jami ${count} ta tanlandi).`;
+      statusMsg.className = 'photo-status-msg is-error';
+    } else {
+      statusMsg.textContent = `Ajoyib! ${count} ta rasm tayyor. Birinchisi asosiy rasm bo'ladi.`;
+      statusMsg.className = 'photo-status-msg is-ok';
+    }
+  };
+
+  const renderPreviews = () => {
+    grid.innerHTML = '';
+    selectedFiles.forEach((file, index) => {
+      const card = document.createElement('div');
+      card.className = 'photo-thumb-card';
+      card.style.animationDelay = `${index * 40}ms`;
+
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(file);
+      img.alt = `${index + 1}-rasm`;
+      img.onload = () => URL.revokeObjectURL(img.src);
+      card.appendChild(img);
+
+      if (index === 0) {
+        const badge = document.createElement('span');
+        badge.className = 'photo-thumb-badge';
+        badge.textContent = 'Asosiy';
+        card.appendChild(badge);
+      }
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'photo-thumb-remove';
+      btn.setAttribute('aria-label', "Rasmni o'chirish");
+      btn.textContent = '×';
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        card.classList.add('is-removing');
+        setTimeout(() => {
+          selectedFiles.splice(index, 1);
+          syncInput();
+          renderPreviews();
+          updateUI();
+        }, 180);
+      });
+      card.appendChild(btn);
+
+      grid.appendChild(card);
+    });
+  };
+
+  const addFiles = (incoming) => {
+    const images = Array.from(incoming || []).filter(f => f.type.startsWith('image/'));
+    if (!images.length) return;
+    const existing = new Set(selectedFiles.map(fileKey));
+    let overflow = false;
+    images.forEach(file => {
+      if (existing.has(fileKey(file))) return;
+      if (selectedFiles.length >= MAX_FILES) { overflow = true; return; }
+      selectedFiles.push(file);
+      existing.add(fileKey(file));
+    });
+    syncInput();
+    renderPreviews();
+    if (overflow) {
+      updateUI("Ko'pi bilan 5 ta rasm yuklash mumkin. Ortiqchasi qo'shilmadi.", true);
+    } else {
+      updateUI();
+    }
+  };
+
+  dropZone.addEventListener('click', () => input.click());
+  dropZone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
+  });
+  input.addEventListener('change', (e) => addFiles(e.target.files));
+
+  ['dragenter', 'dragover'].forEach(ev => {
+    dropZone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropZone.classList.add('is-dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(ev => {
+    dropZone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('is-dragover');
+    });
+  });
+  dropZone.addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
+
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      if (selectedFiles.length < MIN_FILES || selectedFiles.length > MAX_FILES) {
+        e.preventDefault();
+        dropZone.classList.remove('is-shake');
+        void dropZone.offsetWidth;
+        dropZone.classList.add('is-shake');
+        updateUI(`Kamida ${MIN_FILES} ta, ko'pi bilan ${MAX_FILES} ta rasm yuklash shart!`, true);
+        dropZone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  }
+
+  updateUI();
+})();
+</script>
+{% endblock %}

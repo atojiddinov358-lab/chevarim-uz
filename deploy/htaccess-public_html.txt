@@ -1,0 +1,10 @@
+# Faqat statik (oddiy) hosting papkasi uchun (public_html/.htaccess) — kerak bo'lsa.
+# 1) HTTPS ga majburiy yo'naltirish (SSL yoqilgandan keyin)
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# 2) Maxfiy fayllarni yopish
+<FilesMatch "(^\.env|\.sqlite3$|\.py$|\.pyc$)">
+    Require all denied
+</FilesMatch>

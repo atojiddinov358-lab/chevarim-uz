@@ -1,0 +1,99 @@
+{% extends "atelier/base.html" %}
+
+{% block title %}Ko'ylaklar va narxlar — Chevarlar.uz{% endblock %}
+
+{% block content %}
+<div class="section-head" style="margin-top: 28px;">
+  <h2>Tikilgan ko'ylaklar va narxlari</h2>
+  <a href="{% url 'atelier:chevar_kabinet' %}">+ Mahsulot qo'shish</a>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group" style="margin-bottom:0;">
+    <label for="id_q">Qidiruv</label>
+    <input id="id_q" type="text" name="q" value="{{ q }}" class="form-input" placeholder="Ko'ylak yoki chevar..." />
+  </div>
+  <div class="form-group" style="margin-bottom:0;">
+    <label for="id_region">Viloyat</label>
+    <select id="id_region" name="region" class="form-input">
+      <option value="">Barcha viloyatlar</option>
+      {% for val, label in regions %}
+        <option value="{{ val }}" {% if region == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group" style="margin-bottom:0;">
+    <label for="id_category">Turi</label>
+    <select id="id_category" name="category" class="form-input">
+      <option value="">Barcha turlar</option>
+      {% for val, label in category_choices %}
+        <option value="{{ val }}" {% if category == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group" style="margin-bottom:0;">
+    <label for="id_min_price">Minimal narx (so'm)</label>
+    <input id="id_min_price" type="number" name="min_price" value="{{ min_price }}" class="form-input" min="0" />
+  </div>
+  <div class="form-group" style="margin-bottom:0;">
+    <label for="id_max_price">Maksimal narx (so'm)</label>
+    <input id="id_max_price" type="number" name="max_price" value="{{ max_price }}" class="form-input" min="0" />
+  </div>
+  <div class="form-group" style="margin-bottom:0;">
+    <label for="id_verified">Chevar maqomi</label>
+    <select id="id_verified" name="verified" class="form-input"><option value="">Barcha chevarlar</option><option value="1" {% if verified %}selected{% endif %}>Faqat tasdiqlangan</option></select>
+  </div>
+  <div class="form-group" style="margin-bottom:0;">
+    <label for="id_sort">Saralash</label>
+    <select id="id_sort" name="sort" class="form-input">
+      <option value="newest" {% if ordering == 'newest' %}selected{% endif %}>Eng yangi</option>
+      <option value="popular" {% if ordering == 'popular' %}selected{% endif %}>Eng mashhur</option>
+      <option value="price_asc" {% if ordering == 'price_asc' %}selected{% endif %}>Narx: arzon → qimmat</option>
+      <option value="price_desc" {% if ordering == 'price_desc' %}selected{% endif %}>Narx: qimmat → arzon</option>
+    </select>
+  </div>
+  <div>
+    <button type="submit" class="btn" style="width:100%;">Filtrlash</button>
+  </div>
+</form>
+
+<section class="grid">
+  {% for koylak in koylaks %}
+    <div class="card">
+      <div>
+        {% if koylak.image %}
+          <a class="image-frame image-frame--product product-card-image" href="{% url 'atelier:koylak_detail' koylak.pk %}" aria-label="{{ koylak.title }} rasmlarini ko'rish"><img src="{{ koylak.image.url }}" alt="{{ koylak.title }}" class="card-img" loading="lazy" /></a>
+        {% endif %}
+        <span class="badge">{{ koylak.get_category_display }}</span>
+        {% if koylak.chevar.is_verified %}<span class="verified-badge">✓ Tasdiqlangan chevar</span>{% endif %}
+        {% if koylak.rasmlar.count %}<span class="badge">{{ koylak.rasmlar.count|add:1 }} ta rasm · Ko'rish</span>{% endif %}
+        <h3><a href="{% url 'atelier:koylak_detail' koylak.pk %}">{{ koylak.title }}</a></h3>
+        {% include "atelier/_like.html" with tur="koylak" obj=koylak %}
+        <p>{{ koylak.description }}</p>
+        <div class="chevar-meta">
+          Chevar: <strong>{{ koylak.chevar.name }}</strong> · {{ koylak.chevar.city }} · {{ koylak.estimated_days }} kun
+        </div>
+      </div>
+      <div class="price-row">
+        <span class="price-tag">{{ koylak.price }} so'm</span>
+        <a href="{% url 'atelier:buyurtma' %}?koylak={{ koylak.pk }}&chevar={{ koylak.chevar.pk }}&region={{ koylak.chevar.city|urlencode }}" class="btn-outline">
+          Buyurtma berish
+        </a>
+      </div>
+    </div>
+  {% empty %}
+    <div class="card empty">{% include "atelier/_bosh.html" %}
+      <h3>Mos ko'ylak topilmadi</h3>
+      <p>Filtrni o'zgartirib ko'ring.</p>
+    </div>
+  {% endfor %}
+</section>
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="pagination" aria-label="Katalog sahifalari">
+  {% if page_obj.has_previous %}<a class="btn-outline" href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.previous_page_number }}">← Oldingi</a>{% endif %}
+  <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn-outline" href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.next_page_number }}">Keyingi →</a>{% endif %}
+</nav>
+<style>.pagination{display:flex;align-items:center;justify-content:center;gap:18px;padding:28px 0 60px}.pagination span{font-weight:700;color:var(--muted)}</style>
+{% endif %}
+{% endblock %}
