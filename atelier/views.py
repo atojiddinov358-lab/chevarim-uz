@@ -1,20 +1,140 @@
+import os
+import urllib.error
+import urllib.request
+import uuid
+
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
-from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.decorators import login_required
-from django.db.models import Avg, Count, Sum
-from django.core.paginator import Paginator
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.models import User
-from django.db.models import Q
-from django.http import JsonResponse, HttpResponseForbidden
+from django.core.files.base import ContentFile
+from django.core.paginator import Paginator
+from django.db.models import Avg, Count, Q, Sum
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.crypto import constant_time_compare
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
-from .forms import AkkauntForm, BuyurtmaForm, ChevarBolishForm, ChevarProfilForm, KoylakQoshishForm, KoylakTahrirlashForm, ChevarPortfolioForm, MijozSharhiForm
+
+from .forms import (
+    AkkauntForm,
+    BuyurtmaForm,
+    ChevarBolishForm,
+    ChevarPortfolioForm,
+    ChevarProfilForm,
+    KoylakQoshishForm,
+    KoylakTahrirlashForm,
+    MijozSharhiForm,
+)
 from .likes import LIKE_TURLARI, like_bilan
-from .models import Bildirishnoma, Buyurtma, BuyurtmaTarixi, Chevar, ChevarLike, ChevarPortfolio, Koylak, KoylakLike, KoylakRasm, MijozSharhi, VILOYAT_CHOICES
+from .models import (
+    VILOYAT_CHOICES,
+    Bildirishnoma,
+    Buyurtma,
+    BuyurtmaTarixi,
+    Chevar,
+    ChevarLike,
+    ChevarPortfolio,
+    Koylak,
+    KoylakLike,
+    KoylakRasm,
+    MijozSharhi,
+)
+
+ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+
+
+def _is_vercel_env():
+    return bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+
+
+def _upload_to_supabase_storage(uploaded_file, folder="uploads"):
+    """Faylni Supabase Storage bucket'ga yuklaydi va uning public URL manzilini qaytaradi."""
+    if not uploaded_file:
+        return None
+
+    supabase_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    service_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    bucket = os.environ.get("SUPABASE_STORAGE_BUCKET", "media").strip()
+
+    if not supabase_url or not service_key:
+        return None
+
+    ext = os.path.splitext(uploaded_file.name or "")[1].lower()
+    if ext not in ALLOWED_IMAGE_EXTS:
+        ext = ".jpg"
+
+    object_path = f"{folder}/{uuid.uuid4().hex}{ext}"
+    upload_url = f"{supabase_url}/storage/v1/object/{bucket}/{object_path}"
+
+    if hasattr(uploaded_file, "seek"):
+        uploaded_file.seek(0)
+    payload = uploaded_file.read()
+    content_type = getattr(uploaded_file, "content_type", None) or "application/octet-stream"
+
+    req = urllib.request.Request(
+        upload_url,
+        data=payload,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {service_key}",
+            "apikey": service_key,
+            "Content-Type": content_type,
+            "x-upsert": "true",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20):
+            pass
+    except (urllib.error.URLError, OSError):
+        return None
+
+    return f"{supabase_url}/storage/v1/object/public/{bucket}/{object_path}"
+
+
+def _prepare_upload_file(uploaded_file, folder, request, label="Rasm"):
+    """Vercel'da /var/task/media read-only bo'lgani uchun faylni Supabase Storage'ga yuboradi.
+    Agar modeldagi ImageField URL qabul qilmasa, ham URL'ni qaytarish uchun ContentFile emas,
+    balki natija (file_or_url, ok) qaytaradi."""
+    if not uploaded_file:
+        return None, True
+
+    if _is_vercel_env():
+        public_url = _upload_to_supabase_storage(uploaded_file, folder=folder)
+        if not public_url:
+            messages.error(
+                request,
+                f"{label}ni Supabase Storage'ga yuklab bo'lmadi. Sozlamalarni tekshiring.",
+            )
+            return None, False
+        return public_url, True
+
+    return uploaded_file, True
+
+
+def _set_model_image(instance, field_name, uploaded_file, folder, request, label="Rasm"):
+    """Modeldagi ImageField yoki URL maydoniga rasmni xavfsiz biriktiradi."""
+    prepared, ok = _prepare_upload_file(uploaded_file, folder=folder, request=request, label=label)
+    if not ok or prepared is None:
+        return ok
+
+    if isinstance(prepared, str):
+        # Agar modelda mos URL maydoni bo'lsa, o'shanga ham yozamiz
+        url_field = f"{field_name}_url"
+        if hasattr(instance, url_field):
+            setattr(instance, url_field, prepared)
+        # Standart ImageField'ga faqat storage URL'ni qabul qiladigan backend ulangan bo'lsa yozamiz;
+        # aks holda FileSystemStorage xato bermasligi uchun bo'sh qoldiramiz.
+        try:
+            setattr(instance, field_name, prepared)
+        except Exception:
+            setattr(instance, field_name, None)
+        return True
+
+    setattr(instance, field_name, prepared)
+    return True
 
 
 def _get_or_create_chevar_for_user(user):
@@ -70,15 +190,23 @@ def home(request):
     else:
         form = BuyurtmaForm(initial=initial)
 
-    featured_koylaks = like_bilan(Koylak.objects.select_related("chevar").prefetch_related("rasmlar").filter(is_featured=True, chevar__is_active=True), request, "koylak")[:6]
+    featured_koylaks = like_bilan(
+        Koylak.objects.select_related("chevar").prefetch_related("rasmlar").filter(is_featured=True, chevar__is_active=True),
+        request,
+        "koylak",
+    )[:6]
     chevars = like_bilan(Chevar.objects.filter(is_active=True), request, "chevar")[:6]
 
-    return render(request, "atelier/home.html", {
-        "featured_koylaks": featured_koylaks,
-        "chevars": chevars,
-        "form": form,
-        "regions": VILOYAT_CHOICES,
-    })
+    return render(
+        request,
+        "atelier/home.html",
+        {
+            "featured_koylaks": featured_koylaks,
+            "chevars": chevars,
+            "form": form,
+            "regions": VILOYAT_CHOICES,
+        },
+    )
 
 
 def koylaklar_list(request):
@@ -124,20 +252,24 @@ def koylaklar_list(request):
     page_obj = paginator.get_page(request.GET.get("page"))
     query_params = request.GET.copy()
     query_params.pop("page", None)
-    return render(request, "atelier/koylaklar.html", {
-        "koylaks": page_obj,
-        "page_obj": page_obj,
-        "query_string": query_params.urlencode(),
-        "q": q,
-        "category": category,
-        "max_price": max_price,
-        "min_price": min_price,
-        "region": region,
-        "ordering": ordering,
-        "verified": verified,
-        "regions": VILOYAT_CHOICES,
-        "category_choices": Koylak.CATEGORY_CHOICES,
-    })
+    return render(
+        request,
+        "atelier/koylaklar.html",
+        {
+            "koylaks": page_obj,
+            "page_obj": page_obj,
+            "query_string": query_params.urlencode(),
+            "q": q,
+            "category": category,
+            "max_price": max_price,
+            "min_price": min_price,
+            "region": region,
+            "ordering": ordering,
+            "verified": verified,
+            "regions": VILOYAT_CHOICES,
+            "category_choices": Koylak.CATEGORY_CHOICES,
+        },
+    )
 
 
 def koylak_detail(request, pk):
@@ -146,8 +278,22 @@ def koylak_detail(request, pk):
     chevar = like_bilan(Chevar.objects.filter(pk=koylak.chevar_id), request, "chevar").get()
     reviews = MijozSharhi.objects.filter(order__koylak=koylak, is_approved=True).select_related("order")
     rating = reviews.aggregate(avg=Avg("rating"))["avg"]
-    related_koylaks = Koylak.objects.filter(category=koylak.category, chevar__is_active=True).exclude(pk=koylak.pk).select_related("chevar")[:4]
-    return render(request, "atelier/koylak_detail.html", {"koylak": koylak, "chevar": chevar, "reviews": reviews, "average_rating": rating, "related_koylaks": related_koylaks})
+    related_koylaks = (
+        Koylak.objects.filter(category=koylak.category, chevar__is_active=True)
+        .exclude(pk=koylak.pk)
+        .select_related("chevar")[:4]
+    )
+    return render(
+        request,
+        "atelier/koylak_detail.html",
+        {
+            "koylak": koylak,
+            "chevar": chevar,
+            "reviews": reviews,
+            "average_rating": rating,
+            "related_koylaks": related_koylaks,
+        },
+    )
 
 
 def chevarlar_list(request):
@@ -155,34 +301,53 @@ def chevarlar_list(request):
     city = request.GET.get("city", "").strip()
     verified = request.GET.get("verified", "") == "1"
 
-    chevars = Chevar.objects.prefetch_related("koylaks", "portfolio").filter(is_active=True).annotate(
-        average_rating=Avg("buyurtmalar__review__rating", filter=Q(buyurtmalar__review__is_approved=True))
+    chevars = (
+        Chevar.objects.prefetch_related("koylaks", "portfolio")
+        .filter(is_active=True)
+        .annotate(
+            average_rating=Avg(
+                "buyurtmalar__review__rating",
+                filter=Q(buyurtmalar__review__is_approved=True),
+            )
+        )
     )
     if q:
         chevars = chevars.filter(
-            Q(name__icontains=q)
-            | Q(specialty__icontains=q)
-            | Q(bio__icontains=q)
+            Q(name__icontains=q) | Q(specialty__icontains=q) | Q(bio__icontains=q)
         )
     if city:
         chevars = chevars.filter(city=city)
     if verified:
         chevars = chevars.filter(is_verified=True)
 
-    return render(request, "atelier/chevarlar.html", {
-        "chevars": like_bilan(chevars, request, "chevar"),
-        "q": q,
-        "city": city,
-        "verified": verified,
-        "regions": VILOYAT_CHOICES,
-    })
+    return render(
+        request,
+        "atelier/chevarlar.html",
+        {
+            "chevars": like_bilan(chevars, request, "chevar"),
+            "q": q,
+            "city": city,
+            "verified": verified,
+            "regions": VILOYAT_CHOICES,
+        },
+    )
 
 
 def favorites(request):
     liked_product_ids = KoylakLike.objects.filter(session_key=request.mehmon).values_list("koylak_id", flat=True)
     liked_tailor_ids = ChevarLike.objects.filter(session_key=request.mehmon).values_list("chevar_id", flat=True)
-    products = like_bilan(Koylak.objects.filter(pk__in=liked_product_ids, chevar__is_active=True).select_related("chevar").prefetch_related("rasmlar"), request, "koylak")
-    tailors = like_bilan(Chevar.objects.filter(pk__in=liked_tailor_ids, is_active=True).prefetch_related("portfolio"), request, "chevar")
+    products = like_bilan(
+        Koylak.objects.filter(pk__in=liked_product_ids, chevar__is_active=True)
+        .select_related("chevar")
+        .prefetch_related("rasmlar"),
+        request,
+        "koylak",
+    )
+    tailors = like_bilan(
+        Chevar.objects.filter(pk__in=liked_tailor_ids, is_active=True).prefetch_related("portfolio"),
+        request,
+        "chevar",
+    )
     return render(request, "atelier/favorites.html", {"products": products, "tailors": tailors})
 
 
@@ -210,12 +375,26 @@ def chevar_bol(request):
     if request.method == "POST":
         form = ChevarBolishForm(request.POST, request.FILES)
         if form.is_valid():
+            uploaded_photo = form.cleaned_data.get("photo")
+            photo_value = uploaded_photo
+            supabase_url = None
+
+            if _is_vercel_env() and uploaded_photo:
+                supabase_url = _upload_to_supabase_storage(uploaded_photo, folder="chevarlar")
+                if not supabase_url:
+                    messages.error(
+                        request,
+                        "Profil rasmini Supabase Storage'ga yuklab bo'lmadi. Keyinroq qayta urinib ko'ring.",
+                    )
+                    return render(request, "atelier/chevar_bol.html", {"form": form})
+                photo_value = None
+
             user = User.objects.create_user(
                 username=form.cleaned_data["username"].strip(),
                 password=form.cleaned_data["password"],
                 first_name=form.cleaned_data["name"].strip(),
             )
-            Chevar.objects.create(
+            chevar = Chevar.objects.create(
                 user=user,
                 name=form.cleaned_data["name"].strip(),
                 specialty=form.cleaned_data["specialty"].strip(),
@@ -223,8 +402,12 @@ def chevar_bol(request):
                 experience_years=form.cleaned_data["experience_years"],
                 phone=form.cleaned_data["phone"].strip(),
                 bio=form.cleaned_data.get("bio", "").strip(),
-                photo=form.cleaned_data.get("photo"),
+                photo=photo_value,
             )
+            if supabase_url and hasattr(chevar, "photo_url"):
+                chevar.photo_url = supabase_url
+                chevar.save(update_fields=["photo_url"])
+
             login(request, user)
             messages.success(
                 request,
@@ -274,13 +457,36 @@ def chevar_kabinet(request):
         if action == "add_koylak":
             koylak_form = KoylakQoshishForm(request.POST, request.FILES)
             if koylak_form.is_valid():
+                uploaded_photos = koylak_form.cleaned_data["photos"]
                 yangi_koylak = koylak_form.save(commit=False)
                 yangi_koylak.chevar = chevar
-                uploaded_photos = koylak_form.cleaned_data["photos"]
-                yangi_koylak.image = uploaded_photos[0]
-                yangi_koylak.save()
-                for photo in uploaded_photos[1:]:
-                    KoylakRasm.objects.create(koylak=yangi_koylak, image=photo)
+
+                if _is_vercel_env():
+                    uploaded_urls = []
+                    for photo in uploaded_photos:
+                        url = _upload_to_supabase_storage(photo, folder="koylaklar")
+                        if not url:
+                            messages.error(
+                                request,
+                                "Ko'ylak rasmini Supabase Storage'ga yuklab bo'lmadi.",
+                            )
+                            return redirect("atelier:chevar_kabinet")
+                        uploaded_urls.append(url)
+                    yangi_koylak.image = None
+                    if hasattr(yangi_koylak, "image_url"):
+                        yangi_koylak.image_url = uploaded_urls[0]
+                    yangi_koylak.save()
+                    for url in uploaded_urls[1:]:
+                        rasm_kwargs = {"koylak": yangi_koylak, "image": None}
+                        if hasattr(KoylakRasm, "image_url"):
+                            rasm_kwargs["image_url"] = url
+                        KoylakRasm.objects.create(**rasm_kwargs)
+                else:
+                    yangi_koylak.image = uploaded_photos[0]
+                    yangi_koylak.save()
+                    for photo in uploaded_photos[1:]:
+                        KoylakRasm.objects.create(koylak=yangi_koylak, image=photo)
+
                 messages.success(request, "Ko'ylak katalogga muvaffaqiyatli qo'shildi!")
                 return redirect("atelier:chevar_kabinet")
             messages.error(request, "Ko'ylak ma'lumotlarini tekshiring.")
@@ -289,6 +495,18 @@ def chevar_kabinet(request):
             if portfolio_form.is_valid():
                 portfolio_item = portfolio_form.save(commit=False)
                 portfolio_item.chevar = chevar
+                if _is_vercel_env():
+                    uploaded_photo = request.FILES.get("image") or getattr(portfolio_item, "image", None)
+                    url = _upload_to_supabase_storage(uploaded_photo, folder="portfolio")
+                    if not url:
+                        messages.error(
+                            request,
+                            "Portfolio rasmini Supabase Storage'ga yuklab bo'lmadi.",
+                        )
+                        return redirect("atelier:chevar_kabinet")
+                    portfolio_item.image = None
+                    if hasattr(portfolio_item, "image_url"):
+                        portfolio_item.image_url = url
                 portfolio_item.save()
                 messages.success(request, "Portfolio ishi qo'shildi.")
                 return redirect("atelier:chevar_kabinet")
@@ -306,12 +524,21 @@ def chevar_kabinet(request):
         "completed": buyurtmalar.filter(status="delivered").count(),
         "order_value": buyurtmalar.exclude(status="cancelled").aggregate(total=Sum("koylak__price"))["total"] or 0,
     }
-    return render(request, "atelier/chevar_kabinet.html", {
-        "chevar": chevar, "koylaks": koylaks, "buyurtmalar": buyurtmalar,
-        "koylak_form": koylak_form, "portfolio_form": portfolio_form,
-        "analytics": analytics, "unread_notifications": unread_notifications, "notifications": notifications,
-        "status_choices": BuyurtmaTarixi._meta.get_field("status").choices,
-    })
+    return render(
+        request,
+        "atelier/chevar_kabinet.html",
+        {
+            "chevar": chevar,
+            "koylaks": koylaks,
+            "buyurtmalar": buyurtmalar,
+            "koylak_form": koylak_form,
+            "portfolio_form": portfolio_form,
+            "analytics": analytics,
+            "unread_notifications": unread_notifications,
+            "notifications": notifications,
+            "status_choices": BuyurtmaTarixi._meta.get_field("status").choices,
+        },
+    )
 
 
 @login_required
@@ -330,7 +557,6 @@ def chevar_akkaunt(request):
             akkaunt_form = AkkauntForm(request.POST, instance=request.user)
             if akkaunt_form.is_valid():
                 user = akkaunt_form.save()
-                # Ism o'zgarsa, chevar profilidagi ism ham yangilansin
                 full_name = user.get_full_name().strip()
                 if full_name and chevar.name != full_name:
                     chevar.name = full_name
@@ -341,7 +567,19 @@ def chevar_akkaunt(request):
         elif action == "update_profile":
             profil_form = ChevarProfilForm(request.POST, request.FILES, instance=chevar)
             if profil_form.is_valid():
-                profil_form.save()
+                profil_item = profil_form.save(commit=False)
+                if _is_vercel_env() and request.FILES.get("photo"):
+                    url = _upload_to_supabase_storage(request.FILES["photo"], folder="chevarlar")
+                    if not url:
+                        messages.error(
+                            request,
+                            "Profil rasmini Supabase Storage'ga yuklab bo'lmadi.",
+                        )
+                        return redirect("atelier:chevar_akkaunt")
+                    profil_item.photo = None
+                    if hasattr(profil_item, "photo_url"):
+                        profil_item.photo_url = url
+                profil_item.save()
                 messages.success(request, "Chevar profil ma'lumotlari yangilandi.")
                 return redirect("atelier:chevar_akkaunt")
             messages.error(request, "Profil ma'lumotlarini tekshiring.")
@@ -357,14 +595,21 @@ def chevar_akkaunt(request):
                 f.widget.attrs["class"] = "form-input"
             if parol_form.is_valid():
                 user = parol_form.save()
-                update_session_auth_hash(request, user)  # parol o'zgargach tizimdan chiqib ketmaslik uchun
+                update_session_auth_hash(request, user)
                 messages.success(request, "Parol muvaffaqiyatli o'zgartirildi.")
                 return redirect("atelier:chevar_akkaunt")
             messages.error(request, "Parolni o'zgartirib bo'lmadi. Xatolarni tekshiring.")
 
-    return render(request, "atelier/chevar_akkaunt.html", {
-        "chevar": chevar, "akkaunt_form": akkaunt_form, "profil_form": profil_form, "parol_form": parol_form,
-    })
+    return render(
+        request,
+        "atelier/chevar_akkaunt.html",
+        {
+            "chevar": chevar,
+            "akkaunt_form": akkaunt_form,
+            "profil_form": profil_form,
+            "parol_form": parol_form,
+        },
+    )
 
 
 @login_required
@@ -380,12 +625,35 @@ def koylak_tahrirlash(request, pk):
             else:
                 item = form.save(commit=False)
                 if photos:
-                    item.image = photos[0]
-                item.save()
-                if photos:
-                    item.rasmlar.all().delete()
-                    for photo in photos[1:]:
-                        KoylakRasm.objects.create(koylak=item, image=photo)
+                    if _is_vercel_env():
+                        uploaded_urls = []
+                        for photo in photos:
+                            url = _upload_to_supabase_storage(photo, folder="koylaklar")
+                            if not url:
+                                messages.error(
+                                    request,
+                                    "Yangilangan rasmni Supabase Storage'ga yuklab bo'lmadi.",
+                                )
+                                return redirect("atelier:koylak_tahrirlash", pk=pk)
+                            uploaded_urls.append(url)
+                        item.image = None
+                        if hasattr(item, "image_url"):
+                            item.image_url = uploaded_urls[0]
+                        item.save()
+                        item.rasmlar.all().delete()
+                        for url in uploaded_urls[1:]:
+                            rasm_kwargs = {"koylak": item, "image": None}
+                            if hasattr(KoylakRasm, "image_url"):
+                                rasm_kwargs["image_url"] = url
+                            KoylakRasm.objects.create(**rasm_kwargs)
+                    else:
+                        item.image = photos[0]
+                        item.save()
+                        item.rasmlar.all().delete()
+                        for photo in photos[1:]:
+                            KoylakRasm.objects.create(koylak=item, image=photo)
+                else:
+                    item.save()
                 messages.success(request, "Mahsulot ma'lumotlari yangilandi.")
                 return redirect("atelier:chevar_kabinet")
     else:
@@ -410,9 +678,7 @@ def like_bosish(request, tur, pk):
     model, like_model = LIKE_TURLARI[tur]
     queryset = model.objects.filter(is_active=True) if model is Chevar else model.objects.all()
     obj = get_object_or_404(queryset, pk=pk)
-    like, yangi = like_model.objects.get_or_create(
-        session_key=request.mehmon, **{tur: obj}
-    )
+    like, yangi = like_model.objects.get_or_create(session_key=request.mehmon, **{tur: obj})
     if not yangi:
         like.delete()
 
@@ -441,7 +707,12 @@ def review_submit(request, tracking_id, token):
         review.order = order
         review.save()
         if order.chevar and order.chevar.user_id:
-            Bildirishnoma.objects.create(user=order.chevar.user, title="Yangi mijoz sharhi", message="Sizning buyurtmangiz bo'yicha yangi sharh moderatsiyaga yuborildi.", url=reverse("atelier:chevar_kabinet"))
+            Bildirishnoma.objects.create(
+                user=order.chevar.user,
+                title="Yangi mijoz sharhi",
+                message="Sizning buyurtmangiz bo'yicha yangi sharh moderatsiyaga yuborildi.",
+                url=reverse("atelier:chevar_kabinet"),
+            )
         messages.success(request, "Rahmat! Sharhingiz administrator tekshiruvidan so'ng saytda ko'rinadi.")
     else:
         messages.error(request, "Baho va sharh matnini tekshiring.")
@@ -462,14 +733,18 @@ def order_track(request, tracking_id, token):
     order = get_object_or_404(Buyurtma, tracking_id=tracking_id)
     if not constant_time_compare(str(order.tracking_token), str(token)):
         return HttpResponseForbidden("Kuzatish havolasi yaroqsiz.")
-    return render(request, "atelier/order_track.html", {
-        "order": order,
-        "history": order.tarix.all(),
-        "can_cancel": order.status == "new",
-        "token": token,
-        "review_form": MijozSharhiForm() if order.status == "delivered" and not hasattr(order, "review") else None,
-        "review_submitted": hasattr(order, "review"),
-    })
+    return render(
+        request,
+        "atelier/order_track.html",
+        {
+            "order": order,
+            "history": order.tarix.all(),
+            "can_cancel": order.status == "new",
+            "token": token,
+            "review_form": MijozSharhiForm() if order.status == "delivered" and not hasattr(order, "review") else None,
+            "review_submitted": hasattr(order, "review"),
+        },
+    )
 
 
 @require_POST
@@ -484,7 +759,12 @@ def order_cancel(request, tracking_id, token):
         order.save(update_fields=["status", "updated_at"])
         BuyurtmaTarixi.objects.create(buyurtma=order, status="cancelled", izoh="Mijoz tomonidan bekor qilindi")
         if order.chevar and order.chevar.user_id:
-            Bildirishnoma.objects.create(user=order.chevar.user, title="Buyurtma bekor qilindi", message=f"{order.customer_name} buyurtmani bekor qildi.", url=reverse("atelier:chevar_kabinet"))
+            Bildirishnoma.objects.create(
+                user=order.chevar.user,
+                title="Buyurtma bekor qilindi",
+                message=f"{order.customer_name} buyurtmani bekor qildi.",
+                url=reverse("atelier:chevar_kabinet"),
+            )
         messages.success(request, "Buyurtma bekor qilindi.")
     return redirect("atelier:order_track", tracking_id=order.tracking_id, token=token)
 
@@ -519,15 +799,23 @@ def notification_read(request, pk):
 
 def top_chevarlar(request):
     queryset = Chevar.objects.filter(is_active=True)
-    return render(request, "atelier/top.html", {
-        "tur": "chevar",
-        "items": like_bilan(queryset, request, "chevar")[:10],
-    })
+    return render(
+        request,
+        "atelier/top.html",
+        {
+            "tur": "chevar",
+            "items": like_bilan(queryset, request, "chevar")[:10],
+        },
+    )
 
 
 def top_koylaklar(request):
     queryset = Koylak.objects.select_related("chevar").filter(chevar__is_active=True)
-    return render(request, "atelier/top.html", {
-        "tur": "koylak",
-        "items": like_bilan(queryset, request, "koylak")[:100],
-    })
+    return render(
+        request,
+        "atelier/top.html",
+        {
+            "tur": "koylak",
+            "items": like_bilan(queryset, request, "koylak")[:100],
+        },
+    )
