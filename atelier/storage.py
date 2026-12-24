@@ -1,111 +1,83 @@
+"""Supabase Storage uchun Django fayl ombori.
+
+Django ImageField'lari shu klass orqali o'zi ishlaydi, shuning uchun
+views.py ichida alohida yuklash kodi kerak emas.
+"""
 import mimetypes
 import os
+import posixpath
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import Storage
 from django.utils.deconstruct import deconstructible
 
+mimetypes.add_type("image/avif", ".avif")
+mimetypes.add_type("image/webp", ".webp")
+
 
 @deconstructible
 class SupabaseStorage(Storage):
-    def __init__(self, bucket=None, url=None, service_key=None):
-        self.bucket = (bucket or getattr(settings, "SUPABASE_STORAGE_BUCKET", "media")).strip()
-        self.url = (url or getattr(settings, "SUPABASE_URL", "")).rstrip("/")
-        self.service_key = (service_key or getattr(settings, "SUPABASE_SERVICE_ROLE_KEY", "")).strip()
+    def __init__(self):
+        # Diqqat: atribut nomi "url" bo'lmasligi kerak, aks holda url() metodi yo'qoladi.
+        self.base_url = settings.SUPABASE_URL.rstrip("/")
+        self.key = settings.SUPABASE_SERVICE_ROLE_KEY
+        self.bucket = settings.SUPABASE_STORAGE_BUCKET
 
-    def _object_path(self, name: str) -> str:
-        clean = name.lstrip("/").replace("\\", "/")
-        return clean
+    def _endpoint(self, name, public=False):
+        prefix = "public/" if public else ""
+        path = urllib.parse.quote(name.lstrip("/"), safe="/")
+        return f"{self.base_url}/storage/v1/object/{prefix}{self.bucket}/{path}"
 
-    def _public_url(self, name: str) -> str:
-        encoded = urllib.parse.quote(self._object_path(name), safe="/")
-        return f"{self.url}/storage/v1/object/public/{self.bucket}/{encoded}"
+    def _request(self, url, method, data=None, content_type=None):
+        headers = {"Authorization": f"Bearer {self.key}", "apikey": self.key}
+        if content_type:
+            headers["Content-Type"] = content_type
+        req = urllib.request.Request(url, data=data, method=method, headers=headers)
+        return urllib.request.urlopen(req, timeout=20)
+
+    def get_available_name(self, name, max_length=None):
+        # Qisqa va takrorlanmas nom: ImageField (100 belgi) ga sig'adi.
+        folder, filename = posixpath.split(name.replace("\\", "/"))
+        ext = os.path.splitext(filename)[1].lower()
+        return posixpath.join(folder, f"{uuid.uuid4().hex[:20]}{ext}")
 
     def _save(self, name, content):
-        if not self.url or not self.service_key:
+        if not self.base_url or not self.key:
             raise RuntimeError("SUPABASE_URL yoki SUPABASE_SERVICE_ROLE_KEY sozlanmagan.")
-
-        ext = os.path.splitext(name)[1].lower()
-        object_name = self._object_path(name)
-        if not os.path.basename(object_name):
-            object_name = f"uploads/{uuid.uuid4().hex}{ext}"
-
         content.seek(0)
-        data = content.read()
-        content_type = (
-            getattr(content, "content_type", None)
-            or mimetypes.guess_type(object_name)[0]
-            or "application/octet-stream"
-        )
-
-        encoded = urllib.parse.quote(object_name, safe="/")
-        endpoint = f"{self.url}/storage/v1/object/{self.bucket}/{encoded}"
-
-        req = urllib.request.Request(
-            endpoint,
-            data=data,
-            method="POST",
-            headers={
-                "Authorization": f"Bearer {self.service_key}",
-                "apikey": self.service_key,
-                "Content-Type": content_type,
-                "x-upsert": "true",
-            },
-        )
+        content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
         try:
-            with urllib.request.urlopen(req, timeout=30):
+            with self._request(self._endpoint(name), "POST", content.read(), content_type):
                 pass
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", errors="ignore")
             raise RuntimeError(f"Supabase upload xatosi ({exc.code}): {body}") from exc
-
-        return object_name
-
-    def _open(self, name, mode="rb"):
-        req = urllib.request.Request(self._public_url(name), method="GET")
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return ContentFile(resp.read(), name=name)
-
-    def exists(self, name):
-        req = urllib.request.Request(self._public_url(name), method="HEAD")
-        try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                return resp.status == 200
-        except Exception:
-            return False
+        return name
 
     def url(self, name):
         if not name:
             return ""
-        s = str(name).strip()
-        if s.startswith(("http://", "https://")):
-            return s
-        if not self.url_base_check():
-            return ""
-        return self._public_url(s)
+        if name.startswith(("http://", "https://")):
+            return name  # bazada avval to'liq havola saqlangan yozuvlar
+        return self._endpoint(name, public=True)
 
-    def url_base_check(self):
-        return bool(self.url and self.bucket)
+    def _open(self, name, mode="rb"):
+        with urllib.request.urlopen(self.url(name), timeout=20) as response:
+            return ContentFile(response.read(), name=name)
+
+    def exists(self, name):
+        return False  # nomlar uuid asosida, to'qnashuv bo'lmaydi
 
     def delete(self, name):
-        if not self.url or not self.service_key or not name:
+        if not name or name.startswith(("http://", "https://")):
             return
-        encoded = urllib.parse.quote(self._object_path(name), safe="/")
-        endpoint = f"{self.url}/storage/v1/object/{self.bucket}/{encoded}"
-        req = urllib.request.Request(
-            endpoint,
-            method="DELETE",
-            headers={
-                "Authorization": f"Bearer {self.service_key}",
-                "apikey": self.service_key,
-            },
-        )
         try:
-            with urllib.request.urlopen(req, timeout=15):
+            with self._request(self._endpoint(name), "DELETE"):
                 pass
-        except Exception:
+        except urllib.error.URLError:
             pass

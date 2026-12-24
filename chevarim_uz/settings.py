@@ -149,6 +149,8 @@ if DATABASE_URL.startswith(("postgres://", "postgresql://")):
             "PORT": parsed.port or "5432",
             "CONN_MAX_AGE": 0 if IS_VERCEL else int(os.environ.get("DB_CONN_MAX_AGE", "60")),
             "OPTIONS": {"sslmode": os.environ.get("DB_SSLMODE", default_sslmode)},
+            # Supabase pooler server tomonidagi kursorlarni qo'llamaydi
+            "DISABLE_SERVER_SIDE_CURSORS": True,
         }
     }
 else:
@@ -236,38 +238,14 @@ LOGGING = {
     },
 }
 
-import os as _os
+# Rasmlar: Supabase sozlangan bo'lsa (yoki Vercel'da) Supabase Storage'ga yoziladi
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
+SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+SUPABASE_STORAGE_BUCKET = os.environ.get("SUPABASE_STORAGE_BUCKET", "media").strip()
 
-SUPABASE_URL = _os.getenv("SUPABASE_URL", "").strip()
-SUPABASE_SERVICE_ROLE_KEY = _os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
-SUPABASE_STORAGE_BUCKET = _os.getenv("SUPABASE_STORAGE_BUCKET", "media").strip()
+if IS_VERCEL or (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY):
+    STORAGES["default"] = {"BACKEND": "atelier.storage.SupabaseStorage"}
 
-if _os.getenv("VERCEL") or (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY):
-    STORAGES = {
-        **globals().get("STORAGES", {}),
-        "default": {
-            "BACKEND": "atelier.storage.SupabaseStorage",
-        },
-        "staticfiles": {
-            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
-        },
-    }
-
-for _host in ("chevarlar.uz", ".chevarlar.uz", ".vercel.app", "localhost", "127.0.0.1"):
+for _host in (DOMAIN, f"www.{DOMAIN}", ".vercel.app", "localhost", "127.0.0.1"):
     if _host not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(_host)
-
-# --- SUPABASE_POOLER_CURSOR_FIX ---
-if "default" in DATABASES and DATABASES["default"].get("ENGINE", "").endswith("postgresql"):
-    DATABASES["default"]["CONN_MAX_AGE"] = 0
-    _db_opts = DATABASES["default"].setdefault("OPTIONS", {})
-    _db_opts["disable_server_side_cursors"] = True
-
-# --- SUPABASE_POOLER_CURSOR_FIX_V2 ---
-if "default" in DATABASES:
-    _db = DATABASES["default"]
-    if "postgresql" in str(_db.get("ENGINE", "")):
-        _db["CONN_MAX_AGE"] = 0
-        _db["DISABLE_SERVER_SIDE_CURSORS"] = True
-        _opts = _db.setdefault("OPTIONS", {})
-        _opts.pop("disable_server_side_cursors", None)
