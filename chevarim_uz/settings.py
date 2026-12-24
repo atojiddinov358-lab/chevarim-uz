@@ -235,3 +235,24 @@ LOGGING = {
         },
     },
 }
+
+import os as _os
+
+SUPABASE_URL = _os.getenv("SUPABASE_URL", "").strip()
+SUPABASE_SERVICE_ROLE_KEY = _os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+SUPABASE_STORAGE_BUCKET = _os.getenv("SUPABASE_STORAGE_BUCKET", "media").strip()
+
+if _os.getenv("VERCEL") or (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY):
+    STORAGES = {
+        **globals().get("STORAGES", {}),
+        "default": {
+            "BACKEND": "atelier.storage.SupabaseStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
+
+for _host in ("chevarlar.uz", ".chevarlar.uz", ".vercel.app", "localhost", "127.0.0.1"):
+    if _host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_host)
