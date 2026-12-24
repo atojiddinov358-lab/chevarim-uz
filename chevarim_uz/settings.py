@@ -262,3 +262,12 @@ if "default" in DATABASES and DATABASES["default"].get("ENGINE", "").endswith("p
     DATABASES["default"]["CONN_MAX_AGE"] = 0
     _db_opts = DATABASES["default"].setdefault("OPTIONS", {})
     _db_opts["disable_server_side_cursors"] = True
+
+# --- SUPABASE_POOLER_CURSOR_FIX_V2 ---
+if "default" in DATABASES:
+    _db = DATABASES["default"]
+    if "postgresql" in str(_db.get("ENGINE", "")):
+        _db["CONN_MAX_AGE"] = 0
+        _db["DISABLE_SERVER_SIDE_CURSORS"] = True
+        _opts = _db.setdefault("OPTIONS", {})
+        _opts.pop("disable_server_side_cursors", None)
