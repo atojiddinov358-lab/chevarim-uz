@@ -28,7 +28,7 @@
     </div>
     <div class="gallery-thumbs" id="galleryThumbs">
       {% if koylak.image %}<button type="button" class="gallery-thumb" data-image-url="{{ koylak.image.url }}" data-image-alt="{{ koylak.title }}" aria-current="true" aria-label="1-rasm"><img src="{{ koylak.image.url }}" alt="" loading="lazy"></button>{% endif %}
-      {% for photo in koylak.rasmlar.all %}<button type="button" class="gallery-thumb" data-image-url="{{ photo.image.url }}" data-image-alt="{{ koylak.title }} — {{ forloop.counter|add:1 }}-rasm" aria-current="false" aria-label="{{ forloop.counter|add:1 }}-rasm"><img src="{{ photo.image.url }}" alt="" loading="lazy"></button>{% endfor %}
+      {% for photo in koylak.rasmlar.all %}{% if photo.image %}<button type="button" class="gallery-thumb" data-image-url="{{ photo.image.url }}" data-image-alt="{{ koylak.title }} — {{ forloop.counter|add:1 }}-rasm" aria-current="false" aria-label="{{ forloop.counter|add:1 }}-rasm"><img src="{{ photo.image.url }}" alt="" loading="lazy"></button>{% endif %}{% endfor %}
     </div>
     <p class="chevar-meta">Rasmlarni bosib almashtiring yoki katta ko'rish uchun asosiy rasmni bosing.</p>
   </section>

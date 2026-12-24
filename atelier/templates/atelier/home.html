@@ -45,7 +45,7 @@
     <div class="card">
       <div>
         {% if koylak.image %}
-          <a class="image-frame image-frame--product product-card-image" href="{% url 'atelier:koylak_detail' koylak.pk %}" aria-label="{{ koylak.title }} rasmlarini ko'rish"><img src="{{ koylak.image.url }}" alt="{{ koylak.title }}" class="card-img" loading="lazy" /></a>
+          {% if koylak.image %}<a class="image-frame image-frame--product product-card-image" href="{% url 'atelier:koylak_detail' koylak.pk %}" aria-label="{{ koylak.title }} rasmlarini ko'rish"><img src="{{ koylak.image.url }}" alt="{{ koylak.title }}" class="card-img" loading="lazy" /></a>{% endif %}
         {% endif %}
         <span class="badge">{{ koylak.get_category_display }}</span>
         {% if koylak.rasmlar.count %}<span class="badge">{{ koylak.rasmlar.count|add:1 }} ta rasm · Ko'rish</span>{% endif %}
@@ -81,7 +81,7 @@
     <div class="card">
       <div>
         {% if chevar.photo %}
-          <div class="image-frame image-frame--artisan"><img src="{{ chevar.photo.url }}" alt="{{ chevar.name }}" class="card-img" loading="lazy" /></div>
+          {% if chevar.photo %}<div class="image-frame image-frame--artisan"><img src="{{ chevar.photo.url }}" alt="{{ chevar.name }}" class="card-img" loading="lazy" /></div>{% endif %}
         {% endif %}
         <span class="badge">{{ chevar.city }} · {{ chevar.experience_years }} yil tajriba</span>
         <h3>{{ chevar.name }} {% if chevar.is_verified %}<span class="verified-badge">✓</span>{% endif %}</h3>
