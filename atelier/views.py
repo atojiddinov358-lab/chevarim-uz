@@ -387,7 +387,7 @@ def chevar_bol(request):
                         "Profil rasmini Supabase Storage'ga yuklab bo'lmadi. Keyinroq qayta urinib ko'ring.",
                     )
                     return render(request, "atelier/chevar_bol.html", {"form": form})
-                photo_value = None
+                photo_value = supabase_url or uploaded_photo
 
             user = User.objects.create_user(
                 username=form.cleaned_data["username"].strip(),
@@ -472,12 +472,12 @@ def chevar_kabinet(request):
                             )
                             return redirect("atelier:chevar_kabinet")
                         uploaded_urls.append(url)
-                    yangi_koylak.image = None
+                    yangi_koylak.image = uploaded_urls[0] if uploaded_urls else None
                     if hasattr(yangi_koylak, "image_url"):
                         yangi_koylak.image_url = uploaded_urls[0]
                     yangi_koylak.save()
                     for url in uploaded_urls[1:]:
-                        rasm_kwargs = {"koylak": yangi_koylak, "image": None}
+                        rasm_kwargs = {"koylak": yangi_koylak, "image": url}
                         if hasattr(KoylakRasm, "image_url"):
                             rasm_kwargs["image_url"] = url
                         KoylakRasm.objects.create(**rasm_kwargs)
@@ -504,7 +504,7 @@ def chevar_kabinet(request):
                             "Portfolio rasmini Supabase Storage'ga yuklab bo'lmadi.",
                         )
                         return redirect("atelier:chevar_kabinet")
-                    portfolio_item.image = None
+                    portfolio_item.image = url
                     if hasattr(portfolio_item, "image_url"):
                         portfolio_item.image_url = url
                 portfolio_item.save()
@@ -576,7 +576,7 @@ def chevar_akkaunt(request):
                             "Profil rasmini Supabase Storage'ga yuklab bo'lmadi.",
                         )
                         return redirect("atelier:chevar_akkaunt")
-                    profil_item.photo = None
+                    profil_item.photo = url
                     if hasattr(profil_item, "photo_url"):
                         profil_item.photo_url = url
                 profil_item.save()
@@ -636,13 +636,13 @@ def koylak_tahrirlash(request, pk):
                                 )
                                 return redirect("atelier:koylak_tahrirlash", pk=pk)
                             uploaded_urls.append(url)
-                        item.image = None
+                        item.image = uploaded_urls[0] if uploaded_urls else item.image
                         if hasattr(item, "image_url"):
                             item.image_url = uploaded_urls[0]
                         item.save()
                         item.rasmlar.all().delete()
                         for url in uploaded_urls[1:]:
-                            rasm_kwargs = {"koylak": item, "image": None}
+                            rasm_kwargs = {"koylak": item, "image": url}
                             if hasattr(KoylakRasm, "image_url"):
                                 rasm_kwargs["image_url"] = url
                             KoylakRasm.objects.create(**rasm_kwargs)
