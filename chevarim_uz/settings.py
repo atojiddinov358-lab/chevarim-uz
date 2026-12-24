@@ -256,3 +256,9 @@ if _os.getenv("VERCEL") or (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY):
 for _host in ("chevarlar.uz", ".chevarlar.uz", ".vercel.app", "localhost", "127.0.0.1"):
     if _host not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(_host)
+
+# --- SUPABASE_POOLER_CURSOR_FIX ---
+if "default" in DATABASES and DATABASES["default"].get("ENGINE", "").endswith("postgresql"):
+    DATABASES["default"]["CONN_MAX_AGE"] = 0
+    _db_opts = DATABASES["default"].setdefault("OPTIONS", {})
+    _db_opts["disable_server_side_cursors"] = True
